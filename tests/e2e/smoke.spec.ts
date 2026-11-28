@@ -241,7 +241,8 @@ test('settings: JSON export downloads every table', async ({ page }) => {
 	expect(res.headers()['content-disposition']).toMatch(/^attachment; filename="watch-tracker-export-\d{4}-\d{2}-\d{2}\.json"$/);
 	const body = await res.json();
 	expect(body.titles.map((t: { name: string }) => t.name).sort()).toEqual(['Dune', 'Dune: Sandwalkers', 'Harbor Lights']);
-	expect(body.watchlist).toHaveLength(1);
+	// Dune went on the watchlist, then the import fix linked a TV Time watch to it: watched titles leave the list.
+	expect(body.watchlist).toHaveLength(0);
 	expect(body.importIssues).toHaveLength(4);
 	expect(body.importIssues.every((i: { resolved: boolean }) => i.resolved)).toBe(true);
 	expect(body.watches.length).toBeGreaterThanOrEqual(4);

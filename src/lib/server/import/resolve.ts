@@ -225,7 +225,8 @@ async function importShow(db: Db, tmdb: ImportTmdb, s: ImportShow, ws: ImportEpi
 		} else if (!preexisting.has(titleId)) {
 			if (s.followed) setFollowed(db, titleId, true);
 			if (s.archived) setArchived(db, titleId, true);
-			if (s.forLater) {
+			// "For later" means not started yet: a show with watched episodes stays off the watchlist.
+			if (s.forLater && ws.length === 0) {
 				addToWatchlist(db, titleId);
 				report.watchlist++;
 			}

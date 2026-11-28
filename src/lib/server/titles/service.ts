@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import type { Db } from '../db/client';
-import { title, watchlist } from '../db/schema';
+import { title, watch, watchlist } from '../db/schema';
 import { syncSeries, yearOf, type TmdbLike } from './sync';
 
 
@@ -93,6 +93,16 @@ export function addToWatchlist(db: Db, titleId: number): void {
 		.values({ titleId, addedAt: new Date().toISOString() })
 		.onConflictDoNothing()
 		.run();
+}
+
+/**
+ * The watchlist is "to watch later": a title with any watch does not belong on it. Called by the
+ * importers after a title's watches are written, so a TV Time "for later" item that was already
+ * started, or a fix that lands on an already watched title, stays off the list.
+ */
+export function dropFromWatchlistIfWatched(db: Db, titleId: number): void {
+	const seen = db.select({ id: watch.id }).from(watch).where(eq(watch.titleId, titleId)).limit(1).get();
+	if (seen) removeFromWatchlist(db, titleId);
 }
 
 export function removeFromWatchlist(db: Db, titleId: number): void {

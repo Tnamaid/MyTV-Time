@@ -1,10 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { openDb } from '../../src/lib/server/db/client';
-import { title, watch } from '../../src/lib/server/db/schema';
+import { title, watch, watchlist } from '../../src/lib/server/db/schema';
 
 const newTitle = (over: Partial<typeof title.$inferInsert> = {}) => ({
 	kind: 'series' as const,
@@ -81,4 +81,14 @@ test('watch.title_id and watch.episode_id are indexed (Up next / Library scans)'
 		.map((r) => r.detail)
 		.join(' ');
 	expect(plan).toContain('watch_episode_id_idx');
+});
+
+test('migration 0003 takes already watched titles off the watchlist, keeps the others', () => {
+	const db = openDb(':memory:');
+	const seen = db.insert(title).values(newTitle({ tmdbId: 1 })).returning().get();
+	const later = db.insert(title).values(newTitle({ tmdbId: 2, kind: 'movie' })).returning().get();
+	for (const t of [seen, later]) db.insert(watchlist).values({ titleId: t.id, addedAt: '2026-11-27T00:00:00Z' }).run();
+	db.insert(watch).values({ titleId: seen.id, watchedAt: '2020-01-01T00:00:00Z', source: 'tvtime1' }).run();
+	db.$client.exec(readFileSync('drizzle/0003_watchlist_drop_watched.sql', 'utf8'));
+	expect(db.select().from(watchlist).all().map((w) => w.titleId)).toEqual([later.id]);
 });
