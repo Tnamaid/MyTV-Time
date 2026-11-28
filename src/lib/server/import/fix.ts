@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { episode, importIssue, title, watch } from '../db/schema';
-import { addMovie, addSeries, addToWatchlist, setArchived } from '../titles/service';
+import { addMovie, addSeries, addToWatchlist, dropFromWatchlistIfWatched, setArchived } from '../titles/service';
 import { episodeIssueKey, episodeIssueLabel, episodeIssueMeta, resolveEpisodes } from './link';
 import type { MovieCandidate } from './movieMatch';
 import type { ImportTmdb } from './resolve';
@@ -86,6 +86,7 @@ export async function fixShow(db: Db, tmdb: ImportTmdb, issueKey: string, tmdbId
 				.onConflictDoNothing({ target: importIssue.key })
 				.run();
 		}
+		dropFromWatchlistIfWatched(db, titleId);
 		resolveIssue(db, issueKey);
 	});
 }
@@ -202,6 +203,7 @@ export async function fixMovie(db: Db, tmdb: ImportTmdb, issueKey: string, tmdbI
 			)
 			.run();
 		if (meta.forLater) addToWatchlist(db, titleId);
+		dropFromWatchlistIfWatched(db, titleId);
 		resolveIssue(db, issueKey);
 	});
 }

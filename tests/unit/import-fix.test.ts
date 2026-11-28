@@ -88,7 +88,8 @@ test('fixShow links the show, applies meta flags, relinks watches, leftovers bec
 	await fixShow(db, fixTmdb(), 'show:200', 20);
 	const t = db.select().from(title).where(eq(title.tmdbId, 20)).get()!;
 	expect(t).toMatchObject({ followed: true, archived: true, tvdbId: 200 });
-	expect(db.select().from(watchlist).where(eq(watchlist.titleId, t.id)).all()).toHaveLength(1);
+	// forLater, but it has watched episodes: the watchlist is for titles not started yet.
+	expect(db.select().from(watchlist).where(eq(watchlist.titleId, t.id)).all()).toHaveLength(0);
 	const ws = watchesOf(db, 200);
 	expect(ws.every((w) => w.titleId === t.id)).toBe(true);
 	expect(ws.filter((w) => w.episodeId !== null)).toHaveLength(2);
@@ -134,19 +135,33 @@ test('previewEpisodeMapping is read-only and names the targets', async () => {
 	expect(watchesOf(db, 300).every((w) => w.episodeId === null)).toBe(true);
 });
 
-test('fixMovie links by name + year (including null year), applies forLater, resolves', async () => {
+test('fixMovie links by name + year (including null year), skips forLater once watched, resolves', async () => {
 	const db = await seed();
 	await fixMovie(db, fixTmdb(), 'movie:u-zed', 80);
 	const zed = db.select().from(title).where(eq(title.tmdbId, 80)).get()!;
 	const zw = db.select().from(watch).where(eq(watch.rawMovieName, 'Zed')).all();
 	expect(zw.every((w) => w.titleId === zed.id)).toBe(true);
-	expect(db.select().from(watchlist).where(eq(watchlist.titleId, zed.id)).all()).toHaveLength(1);
+	// forLater, but the fix lands on a watched title: it stays off the watchlist.
+	expect(zw.length).toBeGreaterThan(0);
+	expect(db.select().from(watchlist).where(eq(watchlist.titleId, zed.id)).all()).toHaveLength(0);
 	expect(issue(db, 'movie:u-zed').resolved).toBe(true);
 
 	await fixMovie(db, fixTmdb(), 'movie:u-nd', 81);
 	const nd = db.select().from(title).where(eq(title.tmdbId, 81)).get()!;
 	expect(db.select().from(watch).where(eq(watch.rawMovieName, 'Nodate')).get()!.titleId).toBe(nd.id);
 	expect(db.select().from(watchlist).where(eq(watchlist.titleId, nd.id)).all()).toHaveLength(0);
+});
+
+test('fixMovie: a forLater movie with no watch goes on the watchlist', async () => {
+	const db = await seed();
+	db.update(importIssue)
+		.set({ metaJson: JSON.stringify({ uuid: 'u-later', name: 'Never Seen', releaseYear: 2020, forLater: true }) })
+		.where(eq(importIssue.key, 'movie:u-nd'))
+		.run();
+	await fixMovie(db, fixTmdb(), 'movie:u-nd', 81);
+	const t = db.select().from(title).where(eq(title.tmdbId, 81)).get()!;
+	expect(db.select().from(watch).where(eq(watch.titleId, t.id)).all()).toHaveLength(0);
+	expect(db.select().from(watchlist).where(eq(watchlist.titleId, t.id)).all()).toHaveLength(1);
 });
 
 test('dismissIssue keeps watches untouched; unknown keys throw', async () => {
