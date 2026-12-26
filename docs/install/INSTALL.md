@@ -97,7 +97,7 @@ while the app writes to it can corrupt it — backups to OneDrive are covered in
 ```bash
 # Windows example: C:\mytv-time      Linux example: ~/mytv-time
 cd C:\
-git clone <your repository URL> mytv-time
+git clone https://github.com/Tnamaid/MyTV-Time.git mytv-time
 cd mytv-time
 ```
 

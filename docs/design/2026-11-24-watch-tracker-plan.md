@@ -8,7 +8,7 @@
 
 **Tech Stack:** SvelteKit 2 + Svelte 5, TypeScript, `@sveltejs/adapter-node`, `better-sqlite3` + `drizzle-orm` / `drizzle-kit`, `csv-parse`, Vitest, Playwright (one smoke test), Docker.
 
-**Spec:** `docs/superpowers/specs/2026-11-24-watch-tracker-design.md`
+**Spec:** `docs/design/2026-11-24-watch-tracker-design.md`
 
 ## Global Constraints
 
@@ -59,7 +59,7 @@ src/routes/...                   pages (Tasks 10–11)
 scripts/import-tvtime.ts         CLI
 tests/unit/**, tests/fixtures/tvtime/{export1,export2}/*.csv, tests/e2e/smoke.spec.ts
 static/manifest.webmanifest, static/icon-192.png, static/icon-512.png
-Dockerfile, docker-compose.yml, docs/INSTALL.md
+Dockerfile, docker-compose.yml, docs/install/INSTALL.md
 ```
 
 ---
@@ -269,7 +269,7 @@ Behaviour: Library filters bound to URL query params (`?q=&kind=&stars=&sort=`) 
 
 ### Task 12: Scheduler, PWA, Docker, install docs
 
-**Files:** Create `src/lib/server/scheduler.ts`, `tests/unit/scheduler.test.ts`, `static/manifest.webmanifest`, `static/icon-192.png`, `static/icon-512.png`, `src/service-worker.ts` (minimal: install/activate only, no offline cache — offline is a non-goal), `Dockerfile`, `docker-compose.yml`, `.env.example`, `docs/INSTALL.md`; modify `src/hooks.server.ts`, `src/app.html` (manifest link, theme-color, apple-touch-icon).
+**Files:** Create `src/lib/server/scheduler.ts`, `tests/unit/scheduler.test.ts`, `static/manifest.webmanifest`, `static/icon-192.png`, `static/icon-512.png`, `src/service-worker.ts` (minimal: install/activate only, no offline cache — offline is a non-goal), `Dockerfile`, `docker-compose.yml`, `.env.example`, `docs/install/INSTALL.md`; modify `src/hooks.server.ts`, `src/app.html` (manifest link, theme-color, apple-touch-icon).
 
 **Interfaces — Produces:** `startScheduler(db, tmdb, { intervalMs = 3_600_000, log = console }): () => void` — every hour calls `syncAllDue` (which itself only picks shows older than 20 h); never overlaps runs; logs `failed` entries; returns stop fn. Not started when `TMDB_FAKE=1` or in tests.
 
@@ -277,5 +277,5 @@ Behaviour: Library filters bound to URL query params (`?q=&kind=&stars=&sort=`) 
 - [ ] **Step 2–4:** FAIL → implement → PASS.
 - [ ] **Step 5:** Dockerfile: multi-stage `node:22-bookworm-slim`, `npm ci && npm run build`, run `node build` with `migrations` copied, `DB_PATH=/data/tracker.db`, port 3000. Compose: volume `./data:/data`, `env_file: .env`, `restart: unless-stopped`, port bound to `127.0.0.1:3000` only.
 - [ ] **Step 6:** `docker compose up --build -d` then `curl -s localhost:3000/ | grep -q "Up next"` → exit 0.
-- [ ] **Step 7:** `docs/INSTALL.md`: install Docker (Windows: Docker Desktop + WSL2; Linux: docker engine), get TMDB key, `.env`, `docker compose up -d`, Tailscale install on PC and phone, `tailscale serve --bg 3000`, open `https://<machine>.<tailnet>.ts.net` on phone → "Add to Home Screen", run importer (`docker compose exec app npm run import -- …`, dry run first), backup (copy `data/tracker.db` while app stopped or use `sqlite3 .backup`; e.g. nightly copy to OneDrive).
+- [ ] **Step 7:** `docs/install/INSTALL.md`: install Docker (Windows: Docker Desktop + WSL2; Linux: docker engine), get TMDB key, `.env`, `docker compose up -d`, Tailscale install on PC and phone, `tailscale serve --bg 3000`, open `https://<machine>.<tailnet>.ts.net` on phone → "Add to Home Screen", run importer (`docker compose exec app npm run import -- …`, dry run first), backup (copy `data/tracker.db` while app stopped or use `sqlite3 .backup`; e.g. nightly copy to OneDrive).
 - [ ] **Step 8:** Commit `feat: scheduler, pwa, docker, install docs`.
