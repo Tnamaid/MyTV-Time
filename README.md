@@ -6,16 +6,16 @@ Tu coches ce que tu regardes, tu notes de 1 à 5 étoiles, et l'app te dit quel 
 ensuite. Elle tourne sur ton propre PC et s'ouvre sur ton téléphone comme une application.
 
 <p>
-  <img src="docs/screenshots/up-next.png" width="30%" alt="Écran Up next : le prochain épisode de chaque série suivie, avec un bouton pour le cocher">
+  <img src="docs/screenshots/up-next.png" width="30%" alt="Écran À voir : le prochain épisode de chaque série suivie, avec un bouton pour le cocher">
   <img src="docs/screenshots/title.png" width="30%" alt="Fiche d'une série : note en étoiles et liste des épisodes à cocher">
-  <img src="docs/screenshots/library.png" width="30%" alt="Bibliothèque : tous les titres, avec des filtres par type et par note">
+  <img src="docs/screenshots/library.png" width="30%" alt="Écran Titres : tous les titres, avec des filtres par type et par note">
 </p>
 
 <sub>Captures faites avec des données de démonstration. Dans l'app, les vraies affiches remplacent les initiales.</sub>
 
 > **In English:** a small self-hosted replacement for TV Time. Track series, anime and movies, rate
-> them, and see what to watch next. One user per install, Docker, SQLite. The
-> [install guides](docs/install/INSTALL.md) are in English.
+> them, and see what to watch next. One user per install, Docker, SQLite. The interface is available
+> in English and French. Start with the [install guide](docs/install/INSTALL.md).
 
 ## Pourquoi ce projet ?
 
@@ -29,14 +29,15 @@ et mes données tiennent dans un seul fichier que je peux copier quand je veux.
 
 | Écran | À quoi il sert |
 | --- | --- |
-| **Up next** (à suivre) | Voir le prochain épisode de chaque série que tu suis, et le cocher d'un geste |
-| **Upcoming** (à venir) | Voir les épisodes qui sortent dans les 30 prochains jours |
-| **Library** (bibliothèque) | Retrouver tous tes titres, filtrés par type ou par note |
-| **Watchlist** (à voir plus tard) | Garder une liste d'envies. Un titre en sort dès que tu commences à le regarder |
-| **Search** (recherche) | Trouver une série ou un film et l'ajouter |
-| **Settings** (réglages) | Télécharger tes données et corriger un import TV Time |
+| **À voir** | Voir le prochain épisode de chaque série que tu suis, et le cocher d'un geste |
+| **À venir** | Voir les épisodes qui sortent dans les 30 prochains jours |
+| **Titres** | Retrouver tout ce que tu as ajouté, filtré par type ou par note |
+| **Ma liste** | Garder tes envies pour plus tard. Un titre en sort dès que tu commences à le regarder |
+| **Chercher** | Trouver une série ou un film et l'ajouter |
+| **Réglages** | Passer du français à l'anglais, importer ton historique TV Time, télécharger tes données |
 
-Tu as gardé ton export TV Time ? Tu peux [importer ton historique](docs/install/INSTALL.md#8-import-your-tv-time-history).
+Tu as gardé ton export TV Time ? Tu peux
+[importer ton historique](docs/install/INSTALLATION-FR.md#5-importer-ton-historique-tv-time) depuis les Réglages.
 
 ## Comment ça marche ?
 
@@ -63,21 +64,22 @@ flowchart LR
 
 ## L'installer
 
-Choisis le guide qui correspond à ta situation (ils sont en anglais) :
+**Suis le [guide d'installation en français](docs/install/INSTALLATION-FR.md).** Il part de zéro, sur
+un PC Windows ou Linux : installer Docker, créer la clé TMDB, lancer l'app. Le téléphone vient
+ensuite, et c'est facultatif.
+
+Pour aller plus loin, trois guides détaillés en anglais :
 
 | Ta situation | Guide |
 | --- | --- |
-| J'ai déjà un PC Windows ou Linux | [Installation sur un PC](docs/install/INSTALL.md) |
+| Je veux tous les détails, dont les sauvegardes automatiques | [Installation complète](docs/install/INSTALL.md) |
 | J'ai un vieux PC à transformer en serveur, avec un bureau classique | [Ubuntu, de la clé USB au téléphone](docs/install/SETUP-UBUNTU.md) |
 | Pareil, mais sans écran ni bureau | [Debian, en ligne de commande](docs/install/SETUP-DEBIAN.md) |
 
-Dans tous les cas, les étapes sont les mêmes : installer Docker et Tailscale, créer la clé TMDB,
-remplir un petit fichier de réglages, démarrer l'app, puis l'ajouter à l'écran d'accueil du téléphone.
-
-Déjà installée ? Va directement à : [mettre à jour](docs/install/INSTALL.md#updating) ·
-[sauvegarder](docs/install/INSTALL.md#9-backups) ·
+Déjà installée ? Va directement à : [mettre à jour](docs/install/INSTALLATION-FR.md#mettre-à-jour) ·
+[sauvegarder](docs/install/INSTALLATION-FR.md#sauvegarder) ·
 [restaurer](docs/install/INSTALL.md#restoring-a-backup) ·
-[résoudre un problème](docs/install/INSTALL.md#troubleshooting)
+[résoudre un problème](docs/install/INSTALLATION-FR.md#en-cas-de-problème)
 
 ## Pour les développeurs
 

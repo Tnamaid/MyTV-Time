@@ -1,5 +1,7 @@
 # Installing MyTV-Time on your PC
 
+> En français : [INSTALLATION-FR.md](INSTALLATION-FR.md), plus court.
+
 This guide puts MyTV-Time on an always-on PC (Windows or Linux) and makes it reachable from your
 phone, privately, through Tailscale. Nothing is opened to the internet: the app only listens on the
 PC itself, and Tailscale gives it an HTTPS address that only your own devices can reach.
@@ -133,11 +135,12 @@ TZ=Europe/Paris
 ```
 
 - **`TMDB_API_KEY`** — the key from step 4.
-- **`ORIGIN`** — **required.** The exact address from step 2: starts with `https://`, no `/` at the
+- **`ORIGIN`** — remove the `#` in front of it. The exact address from step 2: starts with `https://`, no `/` at the
   end. For security, the app refuses button clicks and forms (error **403**) unless the page was
   opened at exactly this address. That means you must always open the app at
   `https://my-pc.tail1234.ts.net` — also on the PC itself — and **not** at `http://localhost:3000`
   (pages would display there, but buttons would fail).
+  Only using the app on this PC? Leave the line commented out and open `http://localhost:3000`.
 - **`TZ`** — your time zone; it decides what "today" is (what has aired, what's up next).
   Keep `Europe/Paris` unless you move.
 
@@ -150,17 +153,13 @@ backups) belong to you and not to `root` — you can copy, back up and delete th
 
 ## 6. Start the app
 
-Create the `data` folder (where the database lives) and the folder for your TV Time exports
-(used in step 8), then start:
+Create the folder for your TV Time exports (only used by the command-line import in step 8), then
+start the app. The database will live in the `data` folder:
 
 ```bash
-mkdir data
 mkdir gdpr-data
 docker compose up -d
 ```
-
-(On Linux, create `data` yourself before the first start: if it is missing, Docker creates it owned
-by `root` and the app, which runs as you, can't write its database there.)
 
 The first start builds the app and takes a few minutes. When it's done:
 
@@ -192,8 +191,14 @@ if it doesn't load, check that Tailscale is on, on the phone, and that the PC is
 
 ## 8. Import your TV Time history
 
-You need your two TV Time GDPR exports (the unzipped folders). Put them inside the `gdpr-data`
-folder of the project, named exactly like this:
+**The simple way:** in the app, open **Settings → TV Time import**, choose your export `.zip` (or both, if
+you have two) and import. Then go to [Fix imports](#fix-what-didnt-match) for anything left over.
+
+**With the command line,** you can do a dry run first and get a detailed check against TV Time's own
+numbers. The rest of this step describes that way.
+
+You need one or two TV Time GDPR exports (the unzipped folders). With one, leave out `--dir2` in the
+commands below. Put them inside the `gdpr-data` folder of the project, named exactly like this:
 
 ```
 mytv-time/
@@ -288,7 +293,9 @@ already-imported watches are skipped (counted in `skippedExisting`), and a re-ru
 history — it doesn't change shows and movies that are already in the app (followed, archived,
 watchlist stay as you set them). Avoid using the app while an import is running.
 
-**Finally, fix what didn't match:** in the app, go to **Settings → Fix imports** (`/fix-imports`).
+### Fix what didn't match
+
+In the app, go to **Settings → Fix imports** (`/fix-imports`).
 Each unmatched show, movie or episode is listed there; pick the right TMDB title (or dismiss it).
 Your watches are kept either way — nothing is thrown away.
 
