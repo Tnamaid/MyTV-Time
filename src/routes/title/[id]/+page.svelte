@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
+	import { page } from '$app/state';
+	import { messages } from '#lib/i18n.ts';
 	import EpisodeRow from '#lib/components/EpisodeRow.svelte';
 	import Poster from '#lib/components/Poster.svelte';
 	import Stars from '#lib/components/Stars.svelte';
@@ -8,6 +10,7 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const m = $derived(messages[page.data.lang]);
 
 	const t = $derived(data.title);
 	const isAnime = $derived(t.isAnimeOverride ?? t.isAnimeDetected);
@@ -24,11 +27,11 @@
 			};
 		};
 
-	const animeChoices = [
-		{ value: '', label: 'Auto' },
-		{ value: '1', label: 'Yes' },
-		{ value: '0', label: 'No' }
-	];
+	const animeChoices = $derived([
+		{ value: '', label: m.title.auto(t.isAnimeDetected) },
+		{ value: '1', label: m.yes },
+		{ value: '0', label: m.no }
+	]);
 	/** Close an open "⋯" episode menu when tapping anywhere else. */
 	function closeMenus(e: MouseEvent) {
 		for (const m of document.querySelectorAll<HTMLDetailsElement>('details.menu[open]')) {
@@ -48,7 +51,7 @@
 		<div class="info">
 			<h1>{t.name}</h1>
 			<p class="meta">
-				{[t.kind === 'movie' ? 'Movie' : isAnime ? 'Anime' : 'Series', t.year, t.status].filter(Boolean).join(' · ')}
+				{[m.kind[t.kind === 'movie' ? 'movie' : isAnime ? 'anime' : 'series'], t.year, t.status && (m.title.status[t.status] ?? t.status)].filter(Boolean).join(' · ')}
 			</p>
 			{#if t.originalName && t.originalName !== t.name}<p class="meta">{t.originalName}</p>{/if}
 			<Stars value={t.stars} />
@@ -62,26 +65,26 @@
 			<form method="POST" action="?/follow" use:enhance={track('follow')}>
 				<input type="hidden" name="value" value={t.followed ? '0' : '1'} />
 				<button class="btn" class:on={t.followed} aria-pressed={t.followed} disabled={busy === 'follow'}>
-					{t.followed ? '✓ Following' : 'Follow'}
+					{t.followed ? m.title.following : m.title.follow}
 				</button>
 			</form>
 			<form method="POST" action="?/archive" use:enhance={track('archive')}>
 				<input type="hidden" name="value" value={t.archived ? '0' : '1'} />
 				<button class="btn" class:on={t.archived} aria-pressed={t.archived} disabled={busy === 'archive'}>
-					{t.archived ? 'Archived' : 'Archive'}
+					{t.archived ? m.title.archived : m.title.archive}
 				</button>
 			</form>
 		{/if}
 		<form method="POST" action="?/watchlist" use:enhance={track('watchlist')}>
 			<input type="hidden" name="value" value={data.inWatchlist ? '0' : '1'} />
 			<button class="btn" class:on={data.inWatchlist} aria-pressed={data.inWatchlist} disabled={busy === 'watchlist'}>
-				{data.inWatchlist ? '✓ On watchlist' : '+ Watchlist'}
+				{data.inWatchlist ? m.title.onWatchlist : m.title.addWatchlist}
 			</button>
 		</form>
 		{#if t.kind === 'series'}
 			<form method="POST" action="?/refresh" use:enhance={track('refresh')}>
-				<button class="btn" disabled={busy === 'refresh'} title={t.lastSyncedAt ? `Last synced ${t.lastSyncedAt.slice(0, 16).replace('T', ' ')} UTC` : 'Never synced'}>
-					{busy === 'refresh' ? 'Refreshing…' : '↻ Refresh'}
+				<button class="btn" disabled={busy === 'refresh'} title={t.lastSyncedAt ? m.title.lastSynced(t.lastSyncedAt.slice(0, 16).replace('T', ' ')) : m.title.neverSynced}>
+					{busy === 'refresh' ? m.title.refreshing : m.title.refresh}
 				</button>
 			</form>
 		{/if}
@@ -93,27 +96,27 @@
 		<section class="panel movie">
 			<p>
 				{#if data.movie.watchCount === 0}
-					Not watched yet.
+					{m.title.notWatched}
 				{:else}
-					Watched {data.movie.watchCount}×{data.movie.lastWatchedAt ? ` · last ${shortDate(data.movie.lastWatchedAt.slice(0, 10), Number(data.today.slice(0, 4)))}` : ''}
+					{m.title.watchedTimes(data.movie.watchCount, data.movie.lastWatchedAt ? shortDate(data.movie.lastWatchedAt.slice(0, 10), Number(data.today.slice(0, 4)), data.lang) : null)}
 				{/if}
 			</p>
 			<div class="row">
 				<form method="POST" action="?/markMovie" use:enhance={track('markMovie')}>
 					<button class="btn primary" disabled={busy === 'markMovie'}>
-						✓ {data.movie.watchCount === 0 ? 'Mark watched' : 'Watched again'}
+						✓ {data.movie.watchCount === 0 ? m.title.markWatched : m.title.watchedAgain}
 					</button>
 				</form>
 				{#if data.movie.watchCount > 0}
 					<form method="POST" action="?/unmarkMovie" use:enhance={track('unmarkMovie')}>
-						<button class="btn" disabled={busy === 'unmarkMovie'}>Unmark latest</button>
+						<button class="btn" disabled={busy === 'unmarkMovie'}>{m.title.unmarkLatest}</button>
 					</form>
 				{/if}
 			</div>
 		</section>
 	{:else}
 		{#if data.seasons.length === 0}
-			<p class="empty">No episodes yet. Try ↻ Refresh.</p>
+			<p class="empty">{m.title.noEpisodes}</p>
 		{/if}
 		{#each data.seasons as s (s.number)}
 			<details class="panel season" open={s.number === data.openSeason}>
@@ -125,7 +128,7 @@
 					<form method="POST" action="?/markSeason" use:enhance={track(`season-${s.number}`)} class="mark-season">
 						<input type="hidden" name="season" value={s.number} />
 						<button class="btn" disabled={busy === `season-${s.number}`}>
-							✓ Mark {s.number === 0 ? 'all specials' : 'season'} watched ({s.airedUnwatched})
+							{s.number === 0 ? m.title.markSpecials(s.airedUnwatched) : m.title.markSeason(s.airedUnwatched)}
 						</button>
 					</form>
 				{/if}
@@ -140,7 +143,7 @@
 
 	{#if t.kind === 'series'}
 		<form method="POST" action="?/anime" use:enhance={track('anime')} class="anime">
-			<span id="anime-label">Anime</span>
+			<span id="anime-label">{m.title.anime}</span>
 			<div class="segmented" role="group" aria-labelledby="anime-label">
 				{#each animeChoices as c (c.value)}
 					<button
@@ -149,7 +152,7 @@
 						aria-pressed={animeCurrent === c.value}
 						disabled={busy === 'anime'}
 					>
-						{c.value === '' ? `Auto (${t.isAnimeDetected ? 'yes' : 'no'})` : c.label}
+						{c.label}
 					</button>
 				{/each}
 			</div>

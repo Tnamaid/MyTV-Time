@@ -1,5 +1,6 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { building } from '$app/env';
+import { LANG_COOKIE, messages, pickLang } from '#lib/i18n.ts';
 import { openDb, type Db } from '#lib/server/db/client.ts';
 import { startScheduler } from '#lib/server/scheduler.ts';
 import { TmdbClient, type TmdbApi } from '#lib/server/tmdb/client.ts';
@@ -44,5 +45,8 @@ export const init: ServerInit = async () => {
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.db = getDb();
 	event.locals.tmdb = await getTmdb();
-	return resolve(event);
+	const lang = pickLang(event.cookies.get(LANG_COOKIE), event.request.headers.get('accept-language'));
+	event.locals.lang = lang;
+	event.locals.m = messages[lang];
+	return resolve(event, { transformPageChunk: ({ html }) => html.replace('%lang%', lang) });
 };

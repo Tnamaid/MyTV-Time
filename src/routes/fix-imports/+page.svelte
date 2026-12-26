@@ -1,18 +1,21 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { messages } from '#lib/i18n.ts';
 	import Choices from './Choices.svelte';
 	import EpisodeFix from './EpisodeFix.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const m = $derived(messages[page.data.lang]);
 
 	/** Issue whose pick/dismiss is in flight. */
 	let busy = $state<Record<string, boolean>>({});
 
 	const groups = $derived([
-		{ id: 'shows', title: 'Shows', hint: 'TV Time shows TMDB could not find. Pick the right series; its watches get linked.', n: data.shows.length },
-		{ id: 'movies', title: 'Movies', hint: 'Movies without a single exact match. Pick one; its watches get linked.', n: data.movies.length },
-		{ id: 'episodes', title: 'Episodes', hint: 'Watched episodes whose numbering differs on TMDB (anime absolute numbering, specials…). Map them with a target season and an offset.', n: data.episodes.length }
+		{ id: 'shows', title: m.fix.shows, hint: m.fix.showsHint, n: data.shows.length },
+		{ id: 'movies', title: m.fix.movies, hint: m.fix.moviesHint, n: data.movies.length },
+		{ id: 'episodes', title: m.fix.episodes, hint: m.fix.episodesHint, n: data.episodes.length }
 	]);
 </script>
 
@@ -29,31 +32,31 @@
 		}}
 	>
 		<input type="hidden" name="key" value={key} />
-		<button class="btn subtle" disabled={busy[key]}>Dismiss</button>
+		<button class="btn subtle" disabled={busy[key]}>{m.fix.dismiss}</button>
 	</form>
 {/snippet}
 
-{#snippet searchBox(key: string, query: string, current: { q: string } | null, kind: string)}
+{#snippet searchBox(key: string, query: string, current: { q: string } | null, kind: 'series' | 'movie')}
 	<form method="GET" class="search" data-sveltekit-noscroll data-sveltekit-keepfocus>
 		<input type="hidden" name="issue" value={key} />
-		<input type="search" name="q" value={current?.q ?? query} aria-label="TMDB {kind} search" autocomplete="off" />
-		<button class="btn">Search TMDB</button>
+		<input type="search" name="q" value={current?.q ?? query} aria-label={kind === 'series' ? m.fix.searchSeries : m.fix.searchMovie} autocomplete="off" />
+		<button class="btn">{m.fix.searchTmdb}</button>
 	</form>
 {/snippet}
 
-<svelte:head><title>Fix imports · MyTV-Time</title></svelte:head>
+<svelte:head><title>{m.fix.title} · MyTV-Time</title></svelte:head>
 
-<p class="crumb"><a href="/settings">‹ Settings</a></p>
-<h1 class="page-title">Fix imports</h1>
+<p class="crumb"><a href="/settings">{m.fix.back}</a></p>
+<h1 class="page-title">{m.fix.title}</h1>
 
 {#if form?.message}<p class="error-banner" role="alert">{form.message}</p>{/if}
 {#if form?.ok}<p class="ok-banner" role="status">{form.ok}</p>{/if}
 {#if !data.tmdbConfigured && (data.shows.length || data.movies.length)}
-	<p class="error-banner">TMDB not configured: show and movie issues can only be dismissed until <code>TMDB_API_KEY</code> is set.</p>
+	<p class="error-banner">{m.fix.notConfigured[0]}<code>TMDB_API_KEY</code>{m.fix.notConfigured[1]}</p>
 {/if}
 
 {#if data.total === 0}
-	<p class="empty">No open import issues. Everything from TV Time is linked.</p>
+	<p class="empty">{m.fix.none}</p>
 {/if}
 
 {#each groups as g (g.id)}
@@ -74,7 +77,7 @@
 										{#if issue.search.results.length}
 											<Choices choices={issue.search.results} action="?/fixShow" issueKey={issue.key} busy={!!busy[issue.key]} onbusy={(v) => (busy[issue.key] = v)} />
 										{:else}
-											<p class="hint">No series found for “{issue.search.q}”.</p>
+											<p class="hint">{m.fix.noSeries(issue.search.q)}</p>
 										{/if}
 									{/if}
 								{/if}
@@ -88,7 +91,7 @@
 								<header><h3>{issue.label}</h3>{@render dismiss(issue.key)}</header>
 								{#if data.tmdbConfigured}
 									{#if issue.candidates.length && !issue.search}
-										<p class="hint">Candidates</p>
+										<p class="hint">{m.fix.candidates}</p>
 										<Choices choices={issue.candidates} action="?/fixMovie" issueKey={issue.key} busy={!!busy[issue.key]} onbusy={(v) => (busy[issue.key] = v)} />
 									{/if}
 									{@render searchBox(issue.key, issue.query, issue.search, 'movie')}
@@ -97,7 +100,7 @@
 										{#if issue.search.results.length}
 											<Choices choices={issue.search.results} action="?/fixMovie" issueKey={issue.key} busy={!!busy[issue.key]} onbusy={(v) => (busy[issue.key] = v)} />
 										{:else}
-											<p class="hint">No movies found for “{issue.search.q}”.</p>
+											<p class="hint">{m.fix.noMovies(issue.search.q)}</p>
 										{/if}
 									{/if}
 								{/if}
@@ -113,7 +116,7 @@
 									{@render dismiss(issue.key)}
 								</header>
 								{#if issue.target}
-									<p class="hint">Library title: <a href="/title/{issue.target.titleId}">{issue.target.name}</a></p>
+									<p class="hint">{m.fix.libraryTitle} <a href="/title/{issue.target.titleId}">{issue.target.name}</a></p>
 									<EpisodeFix
 										issueKey={issue.key}
 										rawSeason={issue.rawSeason}
@@ -122,7 +125,7 @@
 										initial={issue.target.preview}
 									/>
 								{:else}
-									<p class="hint">This show is not in the library yet. Fix the show issue first.</p>
+									<p class="hint">{m.fix.showFirst}</p>
 								{/if}
 							</article>
 						</li>

@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { messages } from '#lib/i18n.ts';
 
 	/** Current rating (1–5) or null. Tapping the current value clears it. */
 	let { value, action = '?/stars' }: { value: number | null; action?: string } = $props();
 
+	const m = $derived(messages[page.data.lang]);
 	let pending = $state<number | null | undefined>(undefined);
 	const shown = $derived(pending === undefined ? value : pending);
 </script>
@@ -12,7 +15,7 @@
 	method="POST"
 	{action}
 	class="stars"
-	aria-label="Rating"
+	aria-label={m.stars.label}
 	use:enhance={({ formData }) => {
 		const v = formData.get('stars');
 		pending = v ? Number(v) : null;
@@ -27,7 +30,7 @@
 			name="stars"
 			value={n === value ? '' : String(n)}
 			class:filled={shown !== null && n <= shown}
-			aria-label={n === value ? `Clear rating (${n} star${n > 1 ? 's' : ''})` : `Rate ${n} star${n > 1 ? 's' : ''}`}
+			aria-label={n === value ? m.stars.clear(n) : m.stars.rate(n)}
 			aria-pressed={n === shown}
 		>
 			<svg viewBox="0 0 24 24" aria-hidden="true">

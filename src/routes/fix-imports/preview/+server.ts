@@ -14,7 +14,7 @@ export const GET: RequestHandler = ({ locals, url }) => {
 	if (!key || key.length > 200 || !/^\d{1,4}$/.test(season) || !/^-?\d{1,6}$/.test(offset))
 		error(400, 'key, season (≥ 0) and offset (integer) are required');
 	const target = episodeIssueTarget(locals.db, key);
-	if (!target) error(404, 'Issue not found, or its show is not in the library yet');
+	if (!target) error(404, locals.m.errors.issueNoShow);
 	return json(
 		previewEpisodeMapping(locals.db, target.titleId, target.rawSeason, {
 			targetSeason: Number(season),

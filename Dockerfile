@@ -1,4 +1,4 @@
-# MyTV-Time — see docs/INSTALL.md
+# MyTV-Time — see docs/install/INSTALL.md
 # ---- build stage --------------------------------------------------------------------------
 FROM node:22-bookworm-slim AS builder
 # better-sqlite3 downloads a prebuilt binary; these tools are only used if none matches.
@@ -14,9 +14,11 @@ RUN npm run build
 # ---- runtime stage ------------------------------------------------------------------------
 FROM node:22-bookworm-slim
 WORKDIR /app
+# BODY_SIZE_LIMIT: the TV Time export uploaded in Settings (the default is 512 KB).
 ENV NODE_ENV=production \
 	DB_PATH=/data/tracker.db \
 	PORT=3000 \
+	BODY_SIZE_LIMIT=200M \
 	TZ=Europe/Paris
 # Full node_modules (incl. tsx) plus src/ and scripts/ so that
 # `docker compose exec app npm run import -- …` and `npm run backup -- …` work in the container.

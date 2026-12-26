@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { messages } from '#lib/i18n.ts';
 	import Poster from '#lib/components/Poster.svelte';
 
 	type Choice = { tmdbId: number; name: string; year: number | null; posterUrl: string | null };
@@ -20,6 +22,7 @@
 		onbusy: (busy: boolean) => void;
 	} = $props();
 
+	const m = $derived(messages[page.data.lang]);
 	const label = (c: Choice) => (c.year ? `${c.name} (${c.year})` : c.name);
 </script>
 
@@ -39,11 +42,11 @@
 			>
 				<input type="hidden" name="key" value={issueKey} />
 				<input type="hidden" name="tmdbId" value={c.tmdbId} />
-				<button disabled={busy} aria-label="Pick {label(c)}">
+				<button disabled={busy} aria-label={m.fix.pickTitle(label(c))}>
 					<Poster src={c.posterUrl} name={c.name} width={36} />
 					<span class="name">{c.name}</span>
 					{#if c.year}<span class="year">{c.year}</span>{/if}
-					<span class="pick" aria-hidden="true">Pick</span>
+					<span class="pick" aria-hidden="true">{m.fix.pick}</span>
 				</button>
 			</form>
 		</li>

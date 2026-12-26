@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { strToU8, zipSync } from 'fflate';
 
 // The tests share one seeded database (see seed.ts) and run in order: each one starts
 // from the state the previous one left behind.
@@ -257,4 +258,58 @@ test('desktop: side navigation instead of the tab bar', async ({ page }) => {
 	expect(box.y).toBe(0);
 	expect(box.height).toBeGreaterThanOrEqual(800);
 	await expect(nav.getByRole('link', { name: 'MyTV-Time' })).toBeVisible();
+});
+
+test('settings: switch to French and back', async ({ page }) => {
+	await page.goto('/settings');
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+	await page.getByRole('button', { name: 'Français' }).click();
+	await expect(page.getByRole('heading', { name: 'Réglages', level: 1 })).toBeVisible();
+
+	// The choice sticks, on every page and for server messages.
+	await page.goto('/title/1');
+	await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+	await expect(page.getByText('Série · 2024 · En cours')).toBeVisible();
+	await expect(page.locator('details.season').filter({ hasText: 'Saison 1' })).toBeVisible();
+	await expect(page.getByText('Diffusion le lun. 5 janv. 2099')).toBeVisible();
+	await page.goto('/');
+	await expect(page.getByText('Tu es à jour.')).toBeVisible();
+
+	await page.goto('/settings');
+	await page.getByRole('button', { name: 'English' }).click();
+	await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+});
+
+test('a French browser gets French without choosing', async ({ browser }) => {
+	const context = await browser.newContext({ locale: 'fr-FR' });
+	const page = await context.newPage();
+	await page.goto('/upcoming');
+	await expect(page.getByRole('heading', { name: 'À venir', level: 1 })).toBeVisible();
+	await context.close();
+});
+
+test('settings: import one TV Time export from the browser', async ({ page }) => {
+	await page.goto('/settings');
+	await expect(page.getByText('not endorsed or certified by TMDB')).toBeVisible();
+	const input = page.getByLabel('TV Time export');
+	const send = page.getByRole('button', { name: 'Import', exact: true });
+
+	await input.setInputFiles({ name: 'other.csv', mimeType: 'text/csv', buffer: Buffer.from('a\n1\n') });
+	await send.click();
+	await expect(page.getByRole('alert')).toContainText('not a TV Time export');
+
+	const csv = [
+		'key,s_id,ep_id,s_no,ep_no,series_name,created_at',
+		'watch-1,900002,1,1,1,Dune: Sandwalkers,2025-03-03 20:00:00',
+		'watch-2,999999,2,1,1,Nobody Knows This,2025-03-04 20:00:00'
+	].join('\n');
+	const zip = Buffer.from(zipSync({ 'gdpr/tracking-prod-records-v2.csv': strToU8(csv) }));
+	await input.setInputFiles({ name: 'tvtime.zip', mimeType: 'application/zip', buffer: zip });
+	await send.click();
+	await expect(page.getByText('Import complete.')).toBeVisible();
+	await expect(page.locator('.report')).toContainText('2 (1 to fix)');
+	await expect(page.getByRole('link', { name: /Fix imports.*1 open/ })).toBeVisible();
+
+	await page.goto('/library?q=Sandwalkers');
+	await expect(page.getByRole('article').filter({ hasText: 'Dune: Sandwalkers' })).toContainText('2 watches');
 });

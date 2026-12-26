@@ -43,7 +43,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		[movieHits, tvHits] = await Promise.all([locals.tmdb.searchMovie(q), locals.tmdb.searchTv(q)]);
 	} catch (e) {
 		console.error('TMDB search failed', e);
-		return { ...empty, error: `TMDB search failed: ${errText(e)}` };
+		return { ...empty, error: locals.m.errors.tmdbSearch(errText(e)) };
 	}
 	movieHits = movieHits.slice(0, MAX_PER_KIND);
 	tvHits = tvHits.slice(0, MAX_PER_KIND);
@@ -84,12 +84,12 @@ async function withTitle<R>(
 		const form = await request.formData();
 		const tmdbId = intField(form, 'tmdbId');
 		const kind = enumField(form, 'kind', ['movie', 'series'] as const);
-		if (!locals.tmdb) return fail(503, { message: 'TMDB not configured' });
+		if (!locals.tmdb) return fail(503, { message: locals.m.errors.tmdbNotConfigured });
 		try {
 			return await run(locals.tmdb, kind, tmdbId);
 		} catch (e) {
 			console.error(`search action on ${kind} ${tmdbId} failed`, e);
-			return fail(502, { message: `TMDB request failed: ${errText(e)}` });
+			return fail(502, { message: locals.m.errors.tmdbRequest(errText(e)) });
 		}
 	});
 }
@@ -105,7 +105,7 @@ export const actions: Actions = {
 			}
 			const id = await addMovie(locals.db, tmdb, tmdbId);
 			markMovie(locals.db, id);
-			return { ok: 'Marked watched' };
+			return { ok: true };
 		});
 		// Outside the try/catch above: redirect() works by throwing.
 		if (seriesId !== null) redirect(303, `/title/${seriesId}`);
@@ -116,13 +116,13 @@ export const actions: Actions = {
 		withTitle(request, locals, async (tmdb, kind, tmdbId) => {
 			const id = kind === 'movie' ? await addMovie(locals.db, tmdb, tmdbId) : await addSeries(locals.db, tmdb, tmdbId);
 			addToWatchlist(locals.db, id);
-			return { ok: 'Added to watchlist' };
+			return { ok: true };
 		}),
 
 	follow: ({ request, locals }) =>
 		withTitle(request, locals, async (tmdb, kind, tmdbId) => {
-			if (kind !== 'series') return fail(400, { message: 'Only series can be followed' });
+			if (kind !== 'series') return fail(400, { message: locals.m.errors.onlySeriesFollow });
 			await addSeries(locals.db, tmdb, tmdbId, { follow: true });
-			return { ok: 'Following' };
+			return { ok: true };
 		})
 };
