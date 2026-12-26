@@ -172,7 +172,7 @@ Fill in these lines, then save:
 | Setting | What to put |
 | --- | --- |
 | `TMDB_API_KEY=` | Your TMDB **API Key** (the short one) |
-| `ORIGIN=` | Your address from step 5, e.g. `https://homeserver.tail1234.ts.net` |
+| `ORIGIN=` | Remove the `#` in front, then put your address from step 5, e.g. `https://homeserver.tail1234.ts.net` |
 | `TZ=` | Leave `Europe/Paris` |
 | `UID=` and `GID=` | Remove the `#` in front of both. Keep `1000`, unless `id -u` and `id -g` in the Terminal print something else |
 

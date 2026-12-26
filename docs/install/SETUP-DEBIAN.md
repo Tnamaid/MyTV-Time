@@ -223,7 +223,7 @@ UID=1000                                       # the output of: id -u
 GID=1000                                       # the output of: id -g
 ```
 
-(Remove the `#` in front of `UID`/`GID`. Save with **Ctrl+O**, Enter, then quit with **Ctrl+X**.
+(Remove the `#` in front of `ORIGIN`, `UID` and `GID`. Save with **Ctrl+O**, Enter, then quit with **Ctrl+X**.
 The first user created on Debian is almost always 1000/1000, but check with `id -u` and `id -g`.)
 
 ## 7. Start the app
