@@ -1,6 +1,6 @@
 /**
- * Import two TV Time GDPR exports into the tracker db.
- *   npm run import -- --dir1 <path> --dir2 <path> [--dry-run]
+ * Import one or two TV Time GDPR exports into the tracker db.
+ *   npm run import -- --dir1 <path> [--dir2 <path>] [--dry-run]
  * Env: TMDB_API_KEY (required), DB_PATH (default ./data/tracker.db). Run from repo root.
  */
 import { existsSync, statSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { parseExport } from '../src/lib/server/import/parse';
 import { formatSanity, runImport } from '../src/lib/server/import/resolve';
 import { TmdbClient, TmdbError } from '../src/lib/server/tmdb/client';
 
-const USAGE = 'Usage: npm run import -- --dir1 <path> --dir2 <path> [--dry-run]';
+const USAGE = 'Usage: npm run import -- --dir1 <path> [--dir2 <path>] [--dry-run]';
 
 function fail(msg: string): never {
 	console.error(msg);
@@ -26,18 +26,19 @@ try {
 } catch (e) {
 	fail(`${e instanceof Error ? e.message : e}\n${USAGE}`);
 }
-if (!values.dir1 || !values.dir2) fail(`--dir1 and --dir2 are required.\n${USAGE}`);
-for (const d of [values.dir1, values.dir2]) {
+if (!values.dir1) fail(`--dir1 is required.\n${USAGE}`);
+const dirs = values.dir2 ? [values.dir1, values.dir2] : [values.dir1];
+for (const d of dirs) {
 	if (!existsSync(d) || !statSync(d).isDirectory()) fail(`Not a directory: ${d}`);
 }
 
 const apiKey = process.env.TMDB_API_KEY;
-if (!apiKey) fail('TMDB_API_KEY is not set. Export it (see docs/INSTALL.md) and re-run.');
+if (!apiKey) fail('TMDB_API_KEY is not set. Export it (see docs/install/INSTALL.md) and re-run.');
 
 const dryRun = values['dry-run'] === true;
 let bundle;
 try {
-	bundle = mergeExports(parseExport(values.dir1, 'tvtime1'), parseExport(values.dir2, 'tvtime2'));
+	bundle = mergeExports(...dirs.map((d, i) => parseExport(d, i === 0 ? 'tvtime1' : 'tvtime2')));
 } catch (e) {
 	fail(`Could not read the TV Time export: ${e instanceof Error ? e.message : e}\nNothing was written.`);
 }

@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { messages } from '#lib/i18n.ts';
 	import { epCode } from '#lib/format.ts';
 
 	type Preview = { rawSeason: number | null; rawEpisode: number; targetSeason: number; targetEpisode: number; targetName: string | null };
@@ -11,6 +13,8 @@
 		initialSeason,
 		initial
 	}: { issueKey: string; rawSeason: number | null; seasons: number[]; initialSeason: number; initial: Preview[] } = $props();
+
+	const m = $derived(messages[page.data.lang]);
 
 	// Local form state, seeded once from the server (the parent keys this component by issue).
 	// svelte-ignore state_referenced_locally
@@ -36,7 +40,7 @@
 		if (!alive) return;
 		const n = ++seq;
 		if (!valid) {
-			previewError = 'Season and offset must be whole numbers.';
+			previewError = m.fix.wholeNumbers;
 			return;
 		}
 		timer = setTimeout(async () => {
@@ -48,7 +52,7 @@
 				preview = await res.json();
 				previewError = null;
 			} catch (e) {
-				if (n === seq) previewError = `Preview failed: ${e instanceof Error ? e.message : e}`;
+				if (n === seq) previewError = m.fix.previewFailed(e instanceof Error ? e.message : String(e));
 			}
 		}, 150);
 	}
@@ -76,40 +80,40 @@
 	<input type="hidden" name="key" value={issueKey} />
 	<div class="inputs">
 		<label>
-			<span>Target season</span>
+			<span>{m.fix.targetSeason}</span>
 			<input name="season" type="text" inputmode="numeric" pattern="\d+" autocomplete="off" bind:value={season} oninput={refresh} required list="seasons-{issueKey}" />
 			<datalist id="seasons-{issueKey}">
 				{#each seasons as s (s)}<option value={s}></option>{/each}
 			</datalist>
 		</label>
 		<div class="field">
-			<label for="offset-{issueKey}">Offset</label>
+			<label for="offset-{issueKey}">{m.fix.offset}</label>
 			<span class="stepper">
-				<button type="button" class="step" aria-label="Decrease offset" onclick={() => step(-1)}>−</button>
+				<button type="button" class="step" aria-label={m.fix.decrease} onclick={() => step(-1)}>−</button>
 				<!-- type=text: phone number pads often have no minus key; the ± buttons cover that. -->
 				<input id="offset-{issueKey}" name="offset" type="text" pattern="-?\d+" autocomplete="off" bind:value={offset} oninput={refresh} required />
-				<button type="button" class="step" aria-label="Increase offset" onclick={() => step(1)}>+</button>
+				<button type="button" class="step" aria-label={m.fix.increase} onclick={() => step(1)}>+</button>
 			</span>
 		</div>
 	</div>
 	<p class="hint">
-		Raw S{rawSeason ?? '??'}E<i>n</i> → S{season || '?'}E<i>n</i>{Number(offset) >= 0 ? ' + ' : ' − '}{Math.abs(Number(offset) || 0)}.
-		{#if seasons.length}TMDB seasons: {seasons.join(', ')}.{/if}
+		{m.fix.raw} S{rawSeason ?? '??'}E<i>n</i> → S{season || '?'}E<i>n</i>{Number(offset) >= 0 ? ' + ' : ' − '}{Math.abs(Number(offset) || 0)}.
+		{#if seasons.length}{m.fix.tmdbSeasons} {seasons.join(', ')}.{/if}
 	</p>
 	{#if previewError}
 		<p class="hint error">{previewError}</p>
 	{:else}
-		<ul class="preview" aria-label="Preview">
+		<ul class="preview" aria-label={m.fix.preview}>
 			{#each preview as p (p.rawEpisode)}
 				<li class:missing={p.targetName === null}>
-					{epCode(p.rawSeason, p.rawEpisode)} → {epCode(p.targetSeason, p.targetEpisode)} · {p.targetName ?? 'no such episode'}
+					{epCode(p.rawSeason, p.rawEpisode)} → {epCode(p.targetSeason, p.targetEpisode)} · {p.targetName ?? m.fix.noSuchEpisode}
 				</li>
 			{:else}
-				<li class="missing">No unlinked watches left.</li>
+				<li class="missing">{m.fix.noneLeft}</li>
 			{/each}
 		</ul>
 	{/if}
-	<button class="btn primary" disabled={busy || !valid}>Apply</button>
+	<button class="btn primary" disabled={busy || !valid}>{m.fix.apply}</button>
 </form>
 
 <style>

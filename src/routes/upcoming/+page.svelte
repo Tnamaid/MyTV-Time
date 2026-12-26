@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { messages } from '#lib/i18n.ts';
 	import { epCode, shortDate } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const m = $derived(messages[page.data.lang]);
 
 	const days = $derived.by(() => {
 		const groups: { date: string; items: typeof data.items }[] = [];
@@ -18,20 +21,20 @@
 
 	function relative(date: string): string {
 		const diff = Math.round((Date.parse(date) - Date.parse(data.today)) / 86_400_000);
-		return diff === 1 ? 'Tomorrow' : `In ${diff} days`;
+		return m.upcoming.inDays(diff);
 	}
 </script>
 
-<svelte:head><title>Upcoming · MyTV-Time</title></svelte:head>
+<svelte:head><title>{m.nav.upcoming} · MyTV-Time</title></svelte:head>
 
-<h1 class="page-title">Upcoming</h1>
+<h1 class="page-title">{m.nav.upcoming}</h1>
 
 {#if days.length === 0}
-	<p class="empty">Nothing airing in the next 30 days for the shows you follow.</p>
+	<p class="empty">{m.upcoming.empty}</p>
 {:else}
 	{#each days as day (day.date)}
 		<section>
-			<h2>{shortDate(day.date, refYear)} <span>{relative(day.date)}</span></h2>
+			<h2>{shortDate(day.date, refYear, data.lang)} <span>{relative(day.date)}</span></h2>
 			<ul>
 				{#each day.items as item (item.episodeId)}
 					<li>

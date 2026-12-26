@@ -14,10 +14,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
+	import { page } from '$app/state';
 	import { epCode, shortDate } from '#lib/format.ts';
+	import { messages } from '#lib/i18n.ts';
 
 	let { ep, today }: { ep: EpisodeRowData; today: string } = $props();
 
+	const m = $derived(messages[page.data.lang]);
 	const aired = $derived(ep.airDate !== null && ep.airDate <= today);
 	const code = $derived(epCode(ep.seasonNumber, ep.episodeNumber));
 	const refYear = $derived(Number(today.slice(0, 4)));
@@ -34,8 +37,8 @@
 		// Unticking an episode watched only in TV Time deletes imported history: ask first.
 		// (Ticking stays one tap; with an app watch present, unticking removes that one silently.)
 		if (kind === 'toggle' && watched && ep.importedOnlyOn) {
-			const when = shortDate(ep.importedOnlyOn, refYear);
-			if (!confirm(`Remove your TV Time watch from ${when}?`)) return cancel();
+			const when = shortDate(ep.importedOnlyOn, refYear, page.data.lang);
+			if (!confirm(m.episode.confirmRemove(when))) return cancel();
 		}
 		busy = true;
 		optimistic = kind === 'toggle' ? !watched : null;
@@ -59,7 +62,7 @@
 			class="check"
 			role="checkbox"
 			aria-checked={watched}
-			aria-label="{code} watched"
+			aria-label={m.episode.watched(code)}
 			disabled={busy}
 		>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -68,21 +71,21 @@
 
 	<div class="text">
 		<span class="code">{code}</span>
-		<span class="name">{ep.name ?? 'TBA'}</span>
+		<span class="name">{ep.name ?? m.episode.tba}</span>
 		<span class="meta">
-			{#if !ep.airDate}No air date{:else if aired}{shortDate(ep.airDate, refYear)}{:else}Airs {shortDate(ep.airDate, refYear)}{/if}{#if ep.watchCount > 1}{` · watched ${ep.watchCount}×`}{/if}
+			{#if !ep.airDate}{m.episode.noAirDate}{:else if aired}{shortDate(ep.airDate, refYear, page.data.lang)}{:else}{m.episode.airs(shortDate(ep.airDate, refYear, page.data.lang))}{/if}{#if ep.watchCount > 1}{` · ${m.episode.watchedTimes(ep.watchCount)}`}{/if}
 		</span>
 	</div>
 
 	<details class="menu" bind:this={menu}>
-		<summary aria-label="More actions for {code}">
+		<summary aria-label={m.episode.more(code)}>
 			<svg viewBox="0 0 24 24" aria-hidden="true">
 				<circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
 			</svg>
 		</summary>
 		<form method="POST" action="?/markUpTo" use:enhance={submit('upTo')}>
 			<input type="hidden" name="episodeId" value={ep.id} />
-			<button disabled={busy}>Mark up to here</button>
+			<button disabled={busy}>{m.episode.upToHere}</button>
 		</form>
 	</details>
 </li>

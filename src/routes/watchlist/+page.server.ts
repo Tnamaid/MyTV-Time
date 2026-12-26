@@ -45,7 +45,7 @@ export const actions: Actions = {
 	remove: ({ request, locals }) =>
 		handleBadInput(async () => {
 			const t = listed(locals.db, await request.formData());
-			if (!t) return fail(404, { message: 'Not on the watchlist' });
+			if (!t) return fail(404, { message: locals.m.errors.notOnWatchlist });
 			removeFromWatchlist(locals.db, t.id);
 		}),
 
@@ -53,8 +53,8 @@ export const actions: Actions = {
 	watched: ({ request, locals }) =>
 		handleBadInput(async () => {
 			const t = listed(locals.db, await request.formData());
-			if (!t) return fail(404, { message: 'Not on the watchlist' });
-			if (t.kind !== 'movie') return fail(400, { message: 'Only movies can be marked watched here' });
+			if (!t) return fail(404, { message: locals.m.errors.notOnWatchlist });
+			if (t.kind !== 'movie') return fail(400, { message: locals.m.errors.onlyMovies });
 			markMovie(locals.db, t.id);
 		})
 };

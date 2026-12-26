@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { messages } from '#lib/i18n.ts';
 	import PosterCard from '#lib/components/PosterCard.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const m = $derived(messages[page.data.lang]);
 
 	const f = $derived(data.filter);
 	const filtered = $derived(Object.entries(f).some(([k, v]) => k !== 'sort' && v !== ''));
@@ -11,71 +14,70 @@
 	const submit = (e: Event) => (e.currentTarget as HTMLSelectElement).form?.requestSubmit();
 
 	const kindLabel = (i: (typeof data.items)[number]) =>
-		i.kind === 'movie' ? 'Movie' : i.isAnime ? 'Anime' : 'Series';
-	const watchedLabel = (n: number) => (n === 0 ? 'not watched' : `${n} watch${n === 1 ? '' : 'es'}`);
+		m.kind[i.kind === 'movie' ? 'movie' : i.isAnime ? 'anime' : 'series'];
 </script>
 
-<svelte:head><title>Library · MyTV-Time</title></svelte:head>
+<svelte:head><title>{m.nav.library} · MyTV-Time</title></svelte:head>
 
-<h1 class="page-title">Library</h1>
+<h1 class="page-title">{m.nav.library}</h1>
 
 <!-- GET form: every filter lands in the URL, so a filtered view can be bookmarked. -->
 <form method="GET" class="filters" data-sveltekit-keepfocus data-sveltekit-noscroll data-sveltekit-replacestate>
 	<label class="q">
-		<span class="visually-hidden">Search library</span>
-		<input type="search" name="q" value={f.q} placeholder="Search library" autocomplete="off" />
+		<span class="visually-hidden">{m.library.search}</span>
+		<input type="search" name="q" value={f.q} placeholder={m.library.search} autocomplete="off" />
 	</label>
 	<label>
-		<span>Kind</span>
+		<span>{m.library.kind}</span>
 		<select name="kind" value={f.kind} onchange={submit}>
-			<option value="">All</option>
-			<option value="movie">Movies</option>
-			<option value="series">Series</option>
-			<option value="anime">Anime</option>
+			<option value="">{m.library.all}</option>
+			<option value="movie">{m.kinds.movies}</option>
+			<option value="series">{m.kinds.series}</option>
+			<option value="anime">{m.kinds.anime}</option>
 		</select>
 	</label>
 	<label>
-		<span>Stars</span>
+		<span>{m.library.stars}</span>
 		<select name="stars" value={f.stars} onchange={submit}>
-			<option value="">Any</option>
+			<option value="">{m.library.any}</option>
 			{#each [5, 4, 3, 2, 1] as n (n)}<option value={String(n)}>{'★'.repeat(n)}</option>{/each}
 		</select>
 	</label>
 	<label>
-		<span>Followed</span>
+		<span>{m.library.followed}</span>
 		<select name="followed" value={f.followed} onchange={submit}>
-			<option value="">Any</option>
-			<option value="1">Yes</option>
-			<option value="0">No</option>
+			<option value="">{m.library.any}</option>
+			<option value="1">{m.yes}</option>
+			<option value="0">{m.no}</option>
 		</select>
 	</label>
 	<label>
-		<span>Archived</span>
+		<span>{m.library.archived}</span>
 		<select name="archived" value={f.archived} onchange={submit}>
-			<option value="">Any</option>
-			<option value="1">Yes</option>
-			<option value="0">No</option>
+			<option value="">{m.library.any}</option>
+			<option value="1">{m.yes}</option>
+			<option value="0">{m.no}</option>
 		</select>
 	</label>
 	<label>
-		<span>Sort</span>
+		<span>{m.library.sort}</span>
 		<select name="sort" value={f.sort} onchange={submit}>
-			<option value="name">Name</option>
-			<option value="lastWatched">Last watched</option>
-			<option value="stars">Stars</option>
+			<option value="name">{m.library.name}</option>
+			<option value="lastWatched">{m.library.lastWatched}</option>
+			<option value="stars">{m.library.stars}</option>
 		</select>
 	</label>
 	<div class="buttons">
-		<button class="btn primary">Apply</button>
-		{#if filtered}<a class="btn" href="/library">Clear</a>{/if}
+		<button class="btn primary">{m.library.apply}</button>
+		{#if filtered}<a class="btn" href="/library">{m.library.clear}</a>{/if}
 	</div>
 </form>
 
-<p class="count">{data.items.length} title{data.items.length === 1 ? '' : 's'}</p>
+<p class="count">{m.library.count(data.items.length)}</p>
 
 {#if data.items.length === 0}
 	<p class="empty">
-		{#if filtered}Nothing matches these filters.{:else}Your library is empty. Add titles from <a href="/search">Search</a>.{/if}
+		{#if filtered}{m.library.noMatch}{:else}{m.library.empty[0]}<a href="/search">{m.nav.search}</a>{m.library.empty[1]}{/if}
 	</p>
 {:else}
 	<ul>
@@ -86,9 +88,9 @@
 					<p class="meta">
 						{#if item.stars}
 							<span class="stars" aria-hidden="true">{'★'.repeat(item.stars)}</span>
-							<span class="visually-hidden">{item.stars} stars,</span>
+							<span class="visually-hidden">{m.library.starsRead(item.stars)}</span>
 						{/if}
-						<span>{item.stars ? '· ' : ''}{watchedLabel(item.watchCount)}</span>
+						<span>{item.stars ? '· ' : ''}{m.library.watches(item.watchCount)}</span>
 					</p>
 				</PosterCard>
 			</li>
