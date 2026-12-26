@@ -42,12 +42,12 @@ const byTimeThenKey = (a: { at: string; importKey: string }, b: { at: string; im
 	a.at < b.at ? -1 : a.at > b.at ? 1 : a.importKey < b.importKey ? -1 : a.importKey > b.importKey ? 1 : 0;
 
 /**
- * Union of two TV Time exports. Pure and deterministic: precedence and
+ * Union of one or two TV Time exports. Pure and deterministic: precedence and
  * first-seen order depend on each export's `source`, not argument position
  * (tvtime1 is processed first, tvtime2 values win).
  */
-export function mergeExports(a: ParsedExport, b: ParsedExport): ImportBundle {
-	const ordered = [a, b].sort((x, y) => (x.source < y.source ? -1 : x.source > y.source ? 1 : 0));
+export function mergeExports(...exports: ParsedExport[]): ImportBundle {
+	const ordered = [...exports].sort((x, y) => (x.source < y.source ? -1 : x.source > y.source ? 1 : 0));
 
 	const shows = new Map<number, ImportShow>();
 	for (const exp of ordered) {

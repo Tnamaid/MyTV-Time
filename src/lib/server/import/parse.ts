@@ -50,6 +50,17 @@ export type EpisodeRowStats = {
 	noNumbers: number;
 };
 
+/** The one file every export must have. */
+export const WATCHES_FILE = 'tracking-prod-records-v2.csv';
+/** Every file of an export that is read; the rest of it is ignored. */
+export const EXPORT_FILES = [
+	WATCHES_FILE,
+	'tracking-prod-records.csv',
+	'followed_tv_show.csv',
+	'user_tv_show_data.csv',
+	'user_show_special_status.csv'
+] as const;
+
 type Rec = Record<string, string | undefined>;
 /** A CSV record with its 1-based line number in the file (for error messages). */
 type Row = { r: Rec; line: number };
@@ -143,7 +154,7 @@ function optInt(file: string, line: number, col: string, v: string | undefined):
  * not an integer still throws (it usually means the columns are shifted).
  */
 function parseEpisodes(dir: string): { episodes: EpisodeWatchRow[]; stats: EpisodeRowStats } {
-	const f = 'tracking-prod-records-v2.csv';
+	const f = WATCHES_FILE;
 	const rows = readCsv(dir, f, ['key', 's_id', 'ep_id', 's_no', 'ep_no', 'series_name', 'created_at'], true);
 	const episodes: EpisodeWatchRow[] = [];
 	const stats: EpisodeRowStats = { noShowId: 0, noEpisodeId: 0, noNumbers: 0 };

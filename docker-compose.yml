@@ -1,4 +1,4 @@
-# MyTV-Time — see docs/INSTALL.md
+# MyTV-Time — see docs/install/INSTALL.md
 services:
   app:
     build: .
@@ -12,9 +12,11 @@ services:
       DB_PATH: /data/tracker.db
       PORT: "3000"
       TZ: ${TZ:-Europe/Paris}
+      # The address the app is opened at. The default works on this PC; for a phone, set it in .env.
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
     volumes:
       - ./data:/data
-      # Your TV Time GDPR exports, read-only, for the one-time importer.
+      # Your TV Time GDPR exports, read-only, for the command-line importer (Settings can import too).
       - ./gdpr-data:/gdpr-data:ro
     ports:
       # Only reachable from this PC; Tailscale (`tailscale serve`) publishes it to your tailnet over HTTPS.

@@ -20,7 +20,7 @@ export const actions: Actions = {
 		handleBadInput(async () => {
 			const episodeId = intField(await request.formData(), 'episodeId');
 			const exists = locals.db.select({ id: episode.id }).from(episode).where(eq(episode.id, episodeId)).get();
-			if (!exists) return fail(404, { message: 'Episode not found' });
+			if (!exists) return fail(404, { message: locals.m.errors.episodeNotFound });
 			markEpisode(locals.db, episodeId);
 		})
 };

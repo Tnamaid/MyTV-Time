@@ -121,12 +121,12 @@ export async function runImport(
 	db: Db,
 	tmdb: ImportTmdb,
 	bundle: ImportBundle,
-	opts: { dryRun: boolean }
+	opts: { dryRun: boolean; onProgress?: (done: number, total: number) => void }
 ): Promise<ImportReport> {
 	const conn = db.$client;
 	conn.exec('BEGIN');
 	try {
-		const report = await doImport(db, tmdb, bundle);
+		const report = await doImport(db, tmdb, bundle, opts.onProgress);
 		conn.exec(opts.dryRun ? 'ROLLBACK' : 'COMMIT');
 		return report;
 	} finally {
@@ -134,7 +134,12 @@ export async function runImport(
 	}
 }
 
-async function doImport(db: Db, tmdb: ImportTmdb, bundle: ImportBundle): Promise<ImportReport> {
+async function doImport(
+	db: Db,
+	tmdb: ImportTmdb,
+	bundle: ImportBundle,
+	onProgress?: (done: number, total: number) => void
+): Promise<ImportReport> {
 
 	const bySeries = new Map<number, ImportEpisodeWatch[]>();
 	for (const w of bundle.episodeWatches) {
@@ -158,8 +163,17 @@ async function doImport(db: Db, tmdb: ImportTmdb, bundle: ImportBundle): Promise
 		report,
 		preexisting: new Set(db.select({ id: title.id }).from(title).all().map((t) => t.id))
 	};
-	for (const s of shows.values()) await importShow(db, tmdb, s, bySeries.get(s.tvdbId) ?? [], ctx);
-	for (const m of bundle.movies.values()) await importMovie(db, tmdb, m, ctx);
+	const total = shows.size + bundle.movies.size;
+	let done = 0;
+	onProgress?.(done, total);
+	for (const s of shows.values()) {
+		await importShow(db, tmdb, s, bySeries.get(s.tvdbId) ?? [], ctx);
+		onProgress?.(++done, total);
+	}
+	for (const m of bundle.movies.values()) {
+		await importMovie(db, tmdb, m, ctx);
+		onProgress?.(++done, total);
+	}
 	return report;
 }
 

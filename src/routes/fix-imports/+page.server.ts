@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { and, asc, eq } from 'drizzle-orm';
+import type { Messages } from '#lib/i18n.ts';
 import { episode, importIssue, title } from '#lib/server/db/schema.ts';
 import { handleBadInput, intField, signedIntField, textField } from '#lib/server/forms.ts';
 import {
@@ -20,6 +21,11 @@ type Choice = { tmdbId: number; name: string; year: number | null; posterUrl: st
 const yearOf = (d: string | null | undefined) => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
 const poster = (p: string | null) => (p ? TMDB_IMAGE_BASE + p : null);
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** Episode issue labels are stored in English by the importer; show them in the interface language. */
+function episodeLabel(m: Messages, label: string): string {
+	const x = /^(.*) (?:no season number|S(\d+)) — (\d+) unmatched episodes?(.*)$/.exec(label);
+	return x ? m.fix.unmatched(x[1], x[2] === undefined ? null : Number(x[2]), Number(x[3])) + x[4] : label;
+}
 const metaName = (i: ImportIssue) => (typeof i.meta?.name === 'string' ? i.meta.name : i.label);
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -40,7 +46,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			search = { key: searched.key, q, results: results.slice(0, 8), error: null };
 		} catch (e) {
 			console.error('fix-imports search failed', e);
-			search = { key: searched.key, q, results: [], error: `TMDB search failed: ${errText(e)}` };
+			search = { key: searched.key, q, results: [], error: locals.m.errors.tmdbSearch(errText(e)) };
 		}
 	}
 	const searchFor = (i: ImportIssue) => (search?.key === i.key ? search : null);
@@ -68,9 +74,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		episodes: issues
 			.filter((i) => i.kind === 'episode')
 			.map((i) => {
+				const label = episodeLabel(locals.m, i.label);
 				const target = episodeIssueTarget(db, i.key);
 				const rawSeason = typeof i.meta?.rawSeason === 'number' ? i.meta.rawSeason : null; // null: no s_no
-				if (!target) return { key: i.key, label: i.label, rawSeason, target: null };
+				if (!target) return { key: i.key, label, rawSeason, target: null };
 				const t = db.select({ name: title.name }).from(title).where(eq(title.id, target.titleId)).get();
 				const seasons = db
 					.selectDistinct({ n: episode.seasonNumber })
@@ -83,7 +90,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				const map = { targetSeason: target.rawSeason ?? seasons.find((n) => n > 0) ?? 1, offset: 0 };
 				return {
 					key: i.key,
-					label: i.label,
+					label,
 					rawSeason,
 					target: {
 						titleId: target.titleId,
@@ -114,15 +121,15 @@ const pick = (kind: 'show' | 'movie') =>
 			const key = textField(form, 'key');
 			const tmdbId = intField(form, 'tmdbId');
 			const issue = openIssue(locals, key, kind);
-			if (!issue) return fail(404, { message: 'Issue not found (already fixed?)' });
-			if (!locals.tmdb) return fail(503, { message: 'TMDB not configured' });
+			if (!issue) return fail(404, { message: locals.m.errors.issueNotFound });
+			if (!locals.tmdb) return fail(503, { message: locals.m.errors.tmdbNotConfigured });
 			try {
 				await (kind === 'show' ? fixShow : fixMovie)(locals.db, locals.tmdb, key, tmdbId);
 			} catch (e) {
 				console.error(`fix ${key} → ${tmdbId} failed`, e);
-				return fail(502, { message: `Fix failed: ${errText(e)}` });
+				return fail(502, { message: locals.m.errors.fix(errText(e)) });
 			}
-			return { ok: `Fixed: ${issue.label}` };
+			return { ok: locals.m.fix.fixed(issue.label) };
 		})) satisfies Actions[string];
 
 export const actions: Actions = {
@@ -135,10 +142,9 @@ export const actions: Actions = {
 			const key = textField(form, 'key');
 			const map = { targetSeason: intField(form, 'season'), offset: signedIntField(form, 'offset') };
 			const target = episodeIssueTarget(locals.db, key);
-			if (!target) return fail(404, { message: 'Issue not found, or its show is not in the library yet' });
+			if (!target) return fail(404, { message: locals.m.errors.issueNoShow });
 			const { linked, unlinked } = fixEpisodes(locals.db, target.titleId, target.rawSeason, map);
-			const w = (n: number) => `${n} watch${n === 1 ? '' : 'es'}`;
-			return { ok: `Linked ${w(linked)}${unlinked ? `; ${w(unlinked)} still unmatched` : ''}.` };
+			return { ok: locals.m.fix.linked(linked, unlinked) };
 		}),
 
 	dismiss: ({ request, locals }) =>
@@ -149,8 +155,8 @@ export const actions: Actions = {
 				.from(importIssue)
 				.where(and(eq(importIssue.key, key), eq(importIssue.resolved, false)))
 				.get();
-			if (!exists) return fail(404, { message: 'Issue not found (already fixed?)' });
+			if (!exists) return fail(404, { message: locals.m.errors.issueNotFound });
 			dismissIssue(locals.db, key);
-			return { ok: 'Dismissed.' };
+			return { ok: locals.m.fix.dismissed };
 		})
 };

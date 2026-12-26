@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { and, asc, eq, sql } from 'drizzle-orm';
+import type { Messages } from '#lib/i18n.ts';
 import type { Db } from '#lib/server/db/client.ts';
 import { episode, season, title, watch, watchlist } from '#lib/server/db/schema.ts';
 import { boolField, handleBadInput, intField, optBoolField, starsField } from '#lib/server/forms.ts';
@@ -27,11 +28,17 @@ import type { Actions, PageServerLoad } from './$types';
 
 type Title = typeof title.$inferSelect;
 
+/** TMDB's own name ("Final Season"), unless it is the generic English one, which gets translated. */
+function seasonLabel(m: Messages, n: number, name: string | null | undefined): string {
+	if (n === 0) return m.title.specials;
+	return !name || /^Season \d+$/.test(name) ? m.title.season(n) : name;
+}
+
 /** The title named by the route param, or a 404. */
-function getTitle(db: Db, idParam: string): Title {
+function getTitle({ db, m }: App.Locals, idParam: string): Title {
 	const id = /^\d{1,9}$/.test(idParam) ? Number(idParam) : NaN;
 	const t = Number.isNaN(id) ? undefined : db.select().from(title).where(eq(title.id, id)).get();
-	if (!t) error(404, 'Title not found');
+	if (!t) error(404, m.errors.titleNotFound);
 	return t;
 }
 
@@ -47,8 +54,8 @@ function ownEpisode(db: Db, t: Title, form: FormData) {
 }
 
 export const load: PageServerLoad = ({ locals, params }) => {
-	const { db } = locals;
-	const t = getTitle(db, params.id);
+	const { db, m } = locals;
+	const t = getTitle(locals, params.id);
 	const todayStr = today();
 	const inWatchlist = !!db.select({ id: watchlist.id }).from(watchlist).where(eq(watchlist.titleId, t.id)).get();
 
@@ -117,7 +124,7 @@ export const load: PageServerLoad = ({ locals, params }) => {
 		const row = seasonRows.find((s) => s.number === n);
 		return {
 			number: n,
-			label: n === 0 ? 'Specials' : row?.name || `Season ${n}`,
+			label: seasonLabel(m, n, row?.name),
 			episodes,
 			total: episodes.length,
 			watched: episodes.filter((e) => e.watchCount > 0).length,
@@ -137,93 +144,93 @@ export const load: PageServerLoad = ({ locals, params }) => {
 export const actions: Actions = {
 	stars: ({ request, locals, params }) =>
 		handleBadInput(async () => {
-			const t = getTitle(locals.db, params.id);
+			const t = getTitle(locals, params.id);
 			setStars(locals.db, t.id, starsField(await request.formData()));
 		}),
 
 	follow: ({ request, locals, params }) =>
 		handleBadInput(async () => {
-			const t = getTitle(locals.db, params.id);
+			const t = getTitle(locals, params.id);
 			setFollowed(locals.db, t.id, boolField(await request.formData(), 'value'));
 		}),
 
 	archive: ({ request, locals, params }) =>
 		handleBadInput(async () => {
-			const t = getTitle(locals.db, params.id);
+			const t = getTitle(locals, params.id);
 			setArchived(locals.db, t.id, boolField(await request.formData(), 'value'));
 		}),
 
 	watchlist: ({ request, locals, params }) =>
 		handleBadInput(async () => {
-			const t = getTitle(locals.db, params.id);
+			const t = getTitle(locals, params.id);
 			if (boolField(await request.formData(), 'value')) addToWatchlist(locals.db, t.id);
 			else removeFromWatchlist(locals.db, t.id);
 		}),
 
 	anime: ({ request, locals, params }) =>
 		handleBadInput(async () => {
-			const t = getTitle(locals.db, params.id);
+			const t = getTitle(locals, params.id);
 			setAnimeOverride(locals.db, t.id, optBoolField(await request.formData(), 'value'));
 		}),
 
 	markEpisode: ({ request, locals, params }) =>
 		handleBadInput(async () => {
-			const t = getTitle(locals.db, params.id);
+			const t = getTitle(locals, params.id);
 			const id = ownEpisode(locals.db, t, await request.formData());
-			if (id === null) return fail(404, { message: 'Episode not found' });
+			if (id === null) return fail(404, { message: locals.m.errors.episodeNotFound });
 			markEpisode(locals.db, id);
 		}),
 
 	unmarkEpisode: ({ request, locals, params }) =>
 		handleBadInput(async () => {
-			const t = getTitle(locals.db, params.id);
+			const t = getTitle(locals, params.id);
 			const id = ownEpisode(locals.db, t, await request.formData());
-			if (id === null) return fail(404, { message: 'Episode not found' });
+			if (id === null) return fail(404, { message: locals.m.errors.episodeNotFound });
 			unmarkEpisode(locals.db, id);
 		}),
 
 	markUpTo: ({ request, locals, params }) =>
 		handleBadInput(async () => {
-			const t = getTitle(locals.db, params.id);
+			const t = getTitle(locals, params.id);
 			const id = ownEpisode(locals.db, t, await request.formData());
-			if (id === null) return fail(404, { message: 'Episode not found' });
+			if (id === null) return fail(404, { message: locals.m.errors.episodeNotFound });
 			markUpTo(locals.db, id);
 		}),
 
 	markSeason: ({ request, locals, params }) =>
 		handleBadInput(async () => {
-			const t = getTitle(locals.db, params.id);
+			const t = getTitle(locals, params.id);
 			const n = intField(await request.formData(), 'season');
 			const exists = locals.db
 				.select({ id: episode.id })
 				.from(episode)
 				.where(and(eq(episode.titleId, t.id), eq(episode.seasonNumber, n)))
 				.get();
-			if (!exists) return fail(404, { message: 'Season not found' });
+			if (!exists) return fail(404, { message: locals.m.errors.seasonNotFound });
 			markSeason(locals.db, t.id, n);
 		}),
 
 	markMovie: ({ locals, params }) => {
-		const t = getTitle(locals.db, params.id);
-		if (t.kind !== 'movie') return fail(400, { message: 'Not a movie' });
+		const t = getTitle(locals, params.id);
+		if (t.kind !== 'movie') return fail(400, { message: locals.m.errors.notMovie });
 		markMovie(locals.db, t.id);
 	},
 
 	unmarkMovie: ({ locals, params }) => {
-		const t = getTitle(locals.db, params.id);
-		if (t.kind !== 'movie') return fail(400, { message: 'Not a movie' });
+		const t = getTitle(locals, params.id);
+		if (t.kind !== 'movie') return fail(400, { message: locals.m.errors.notMovie });
 		unmarkMovieLatest(locals.db, t.id);
 	},
 
 	refresh: async ({ locals, params }) => {
-		const t = getTitle(locals.db, params.id);
-		if (t.kind !== 'series') return fail(400, { message: 'Only series can be refreshed' });
-		if (!locals.tmdb) return fail(503, { message: 'TMDB not configured' });
+		const t = getTitle(locals, params.id);
+		if (t.kind !== 'series') return fail(400, { message: locals.m.errors.onlySeriesRefresh });
+		if (!locals.tmdb) return fail(503, { message: locals.m.errors.tmdbNotConfigured });
 		try {
 			await syncSeries(locals.db, locals.tmdb, t.id);
 		} catch (e) {
 			console.error(`refresh of title ${t.id} failed`, e);
-			return fail(502, { message: `Refresh failed: ${e instanceof Error ? e.message : String(e)}` });
+			return fail(502, { message: locals.m.errors.refresh(e instanceof Error ? e.message : String(e)) });
 		}
 	}
 };

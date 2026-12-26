@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
+	import { page } from '$app/state';
+	import { messages } from '#lib/i18n.ts';
 	import Poster from '#lib/components/Poster.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const m = $derived(messages[page.data.lang]);
 
 	type Result = (typeof data.movies)[number] | (typeof data.series)[number];
 
@@ -25,31 +28,31 @@
 
 	const sections = $derived(
 		[
-			{ label: 'Series', items: data.series as Result[] },
-			{ label: 'Movies', items: data.movies as Result[] }
+			{ label: m.kinds.series, items: data.series as Result[] },
+			{ label: m.kinds.movies, items: data.movies as Result[] }
 		].filter((s) => s.items.length > 0)
 	);
 </script>
 
-<svelte:head><title>{data.q ? `${data.q} · ` : ''}Search · MyTV-Time</title></svelte:head>
+<svelte:head><title>{data.q ? `${data.q} · ` : ''}{m.nav.search} · MyTV-Time</title></svelte:head>
 
-<h1 class="page-title">Search</h1>
+<h1 class="page-title">{m.nav.search}</h1>
 
 {#if !data.configured}
 	<p class="error-banner" role="alert">
-		TMDB not configured. Set <code>TMDB_API_KEY</code> and restart the app to search and add titles.
+		{m.search.notConfigured[0]}<code>TMDB_API_KEY</code>{m.search.notConfigured[1]}
 	</p>
 {:else}
 	<form method="GET" class="bar" role="search" data-sveltekit-keepfocus>
-		<input type="search" name="q" value={data.q} aria-label="Search TMDB" placeholder="Movie or series name" autocomplete="off" />
-		<button class="btn primary">Search</button>
+		<input type="search" name="q" value={data.q} aria-label={m.search.label} placeholder={m.search.placeholder} autocomplete="off" />
+		<button class="btn primary">{m.search.button}</button>
 	</form>
 
 	{#if form?.message}<p class="error-banner" role="alert">{form.message}</p>{/if}
 	{#if data.error}<p class="error-banner" role="alert">{data.error}</p>{/if}
 
 	{#if data.q && !data.error && sections.length === 0}
-		<p class="empty">No results for “{data.q}”.</p>
+		<p class="empty">{m.search.noResults(data.q)}</p>
 	{/if}
 
 	{#each sections as section (section.label)}
@@ -63,14 +66,14 @@
 						<Poster src={r.posterUrl} name={r.name} width={64} />
 						<div class="body">
 							<h3>{r.name}</h3>
-							<p class="meta">{[r.kind === 'movie' ? 'Movie' : 'Series', r.year].filter(Boolean).join(' · ')}</p>
+							<p class="meta">{[m.kind[r.kind], r.year].filter(Boolean).join(' · ')}</p>
 							{#if r.originalName && r.originalName !== r.name}<p class="meta">{r.originalName}</p>{/if}
 							{#if lib}
 								<p class="state">
-									<a href="/title/{lib.titleId}">In library ›</a>
-									{#if r.kind === 'movie' && lib.watchCount > 0}<span>✓ Watched</span>{/if}
-									{#if lib.followed}<span>✓ Following</span>{/if}
-									{#if lib.inWatchlist}<span>✓ On watchlist</span>{/if}
+									<a href="/title/{lib.titleId}">{m.search.inLibrary}</a>
+									{#if r.kind === 'movie' && lib.watchCount > 0}<span>✓ {m.search.watched}</span>{/if}
+									{#if lib.followed}<span>✓ {m.search.following}</span>{/if}
+									{#if lib.inWatchlist}<span>✓ {m.search.onWatchlist}</span>{/if}
 								</p>
 							{/if}
 							<div class="actions">
@@ -78,21 +81,21 @@
 									<form method="POST" action={act('watched')} use:enhance={track(key)}>
 										<input type="hidden" name="tmdbId" value={r.tmdbId} />
 										<input type="hidden" name="kind" value={r.kind} />
-										<button class="btn primary" disabled={busy === key}>Watched</button>
+										<button class="btn primary" disabled={busy === key}>{m.search.watched}</button>
 									</form>
 								{/if}
 								{#if !lib?.inWatchlist}
 									<form method="POST" action={act('watchlist')} use:enhance={track(key)}>
 										<input type="hidden" name="tmdbId" value={r.tmdbId} />
 										<input type="hidden" name="kind" value={r.kind} />
-										<button class="btn" disabled={busy === key}>Watchlist</button>
+										<button class="btn" disabled={busy === key}>{m.search.watchlist}</button>
 									</form>
 								{/if}
 								{#if r.kind === 'series' && !lib?.followed}
 									<form method="POST" action={act('follow')} use:enhance={track(key)}>
 										<input type="hidden" name="tmdbId" value={r.tmdbId} />
 										<input type="hidden" name="kind" value={r.kind} />
-										<button class="btn" disabled={busy === key}>Follow</button>
+										<button class="btn" disabled={busy === key}>{m.search.follow}</button>
 									</form>
 								{/if}
 							</div>

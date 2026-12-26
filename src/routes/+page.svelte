@@ -1,23 +1,26 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { messages } from '#lib/i18n.ts';
 	import Poster from '#lib/components/Poster.svelte';
 	import { epCode } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const m = $derived(messages[page.data.lang]);
 
 	/** Titles whose ✓ is in flight: blocks double taps (a second tap would log a rewatch). */
 	let busy = $state<Record<number, boolean>>({});
 </script>
 
-<svelte:head><title>Up next · MyTV-Time</title></svelte:head>
+<svelte:head><title>{m.nav.upNext} · MyTV-Time</title></svelte:head>
 
-<h1 class="page-title">Up next</h1>
+<h1 class="page-title">{m.nav.upNext}</h1>
 
 {#if form?.message}<p class="error-banner" role="alert">{form.message}</p>{/if}
 
 {#if data.items.length === 0}
-	<p class="empty">You're all caught up. Follow shows from <a href="/search">Search</a>.</p>
+	<p class="empty">{m.upNext.empty[0]}<a href="/search">{m.nav.search}</a>{m.upNext.empty[1]}</p>
 {:else}
 	<ul>
 		{#each data.items as item (item.titleId)}
@@ -42,7 +45,7 @@
 						}}
 					>
 						<input type="hidden" name="episodeId" value={item.episodeId} />
-						<button class="tick" aria-label="Mark {item.name} {code} watched" disabled={busy[item.titleId]}>
+						<button class="tick" aria-label={m.upNext.mark(`${item.name} ${code}`)} disabled={busy[item.titleId]}>
 							✓
 						</button>
 					</form>
