@@ -85,6 +85,7 @@ L'app redémarre toute seule avec Docker. Si la langue ne te convient pas, chang
 Tu peux relancer l'import sans risque de doublons.
 
 > TV Time a fermé le 15 juillet 2026 et ne fournit plus d'export. Seul un fichier téléchargé avant cette date peut être importé.
+> Sans ce fichier, ouvre l'onglet **Déjà vu** : l'app te propose des titres genre par genre et tu indiques ceux que tu as vus.
 
 ## 6. Utiliser l'app sur ton téléphone (facultatif)
 

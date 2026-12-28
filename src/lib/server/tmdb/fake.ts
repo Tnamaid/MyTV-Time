@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
 	TmdbError,
+	type DiscoverPage,
+	type DiscoverQuery,
 	type MovieDetails,
 	type MovieSearchResult,
 	type SeasonDetails,
@@ -54,6 +56,28 @@ export class FakeTmdbClient implements TmdbApi {
 
 	async getEpisodeExternalIds(): Promise<{ tvdb_id: number | null }> {
 		return { tvdb_id: null };
+	}
+
+	async discover(kind: 'movie' | 'series', q: DiscoverQuery): Promise<DiscoverPage> {
+		const all =
+			kind === 'movie'
+				? this.all<MovieDetails>('movie').map((m) => ({ ...m, name: m.title, original_name: m.original_title, date: m.release_date, origin_country: [] as string[] }))
+				: this.all<ShowDetails>('tv').map((s) => ({ ...s, date: s.first_air_date }));
+		const results = all
+			.map((t) => ({
+				id: t.id,
+				name: t.name,
+				originalName: t.original_name,
+				date: t.date,
+				posterPath: t.poster_path,
+				overview: t.overview,
+				genreIds: t.genres.map((g) => g.id),
+				originCountry: t.origin_country
+			}))
+			.filter((t) => q.genres.every((g) => t.genreIds.includes(g)))
+			.filter((t) => !q.originCountry || t.originCountry.includes(q.originCountry))
+			.filter((t) => t.date !== null && t.date <= q.releasedBy);
+		return { results: q.page === 1 ? results : [], totalPages: 1 };
 	}
 
 	async searchMovie(query: string, year?: number): Promise<MovieSearchResult[]> {

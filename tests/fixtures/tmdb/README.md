@@ -12,3 +12,5 @@ Data is invented; posters are null so tests never hit the network.
 
 Titles: tv 1001 "Harbor Lights" (seeded, followed), tv 1002 "Dune: Sandwalkers" (target of the
 seeded show import issue, tvdb 900002), movie 438631 "Dune" (search "Dune" finds both kinds).
+For the "Seen it?" tab: tv 1003 "Lantern Academy" (anime) and movies 2001-2003 (thrillers). discover
+filters these files by genre, country and release date, and always has a single page.

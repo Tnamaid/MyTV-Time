@@ -1,0 +1,6 @@
+{
+	"episodes": [
+		{ "episode_number": 1, "season_number": 1, "id": 100301, "name": "First Glow", "air_date": "2019-04-06", "runtime": 24 },
+		{ "episode_number": 2, "season_number": 1, "id": 100302, "name": "Dim", "air_date": "2019-04-13", "runtime": 24 }
+	]
+}

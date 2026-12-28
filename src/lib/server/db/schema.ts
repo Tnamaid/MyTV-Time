@@ -92,6 +92,24 @@ export const watchlist = sqliteTable('watchlist', {
 	addedAt: text('added_at').notNull()
 });
 
+/**
+ * Answers given on the "Seen it?" tab, so a title is asked about only once. `answeredAt` is also the
+ * watched_at of the watches a "seen" answer created, which is how undo finds them again.
+ */
+export const seenAnswer = sqliteTable(
+	'seen_answer',
+	{
+		id: id(),
+		kind: text('kind', { enum: ['movie', 'series'] }).notNull(),
+		tmdbId: integer('tmdb_id').notNull(),
+		answer: text('answer', { enum: ['seen', 'not_seen'] }).notNull(),
+		/** The answer put the title in the library (it was not there before). */
+		addedTitle: integer('added_title', { mode: 'boolean' }).notNull().default(false),
+		answeredAt: text('answered_at').notNull()
+	},
+	(t) => [unique('seen_answer_kind_tmdb_id_unique').on(t.kind, t.tmdbId)]
+);
+
 export const importIssue = sqliteTable('import_issue', {
 	id: id(),
 	kind: text('kind', { enum: ['show', 'episode', 'movie'] }).notNull(),

@@ -1,5 +1,5 @@
 import type { Db } from './db/client';
-import { episode, importIssue, season, title, watch, watchlist } from './db/schema';
+import { episode, importIssue, season, seenAnswer, title, watch, watchlist } from './db/schema';
 
 export type Export = {
 	exportedAt: string;
@@ -8,6 +8,8 @@ export type Export = {
 	episodes: (typeof episode.$inferSelect)[];
 	watches: (typeof watch.$inferSelect)[];
 	watchlist: (typeof watchlist.$inferSelect)[];
+	/** Answers given on the "Seen it?" tab. */
+	seenAnswers: (typeof seenAnswer.$inferSelect)[];
 	/** Open and resolved TV Time import issues (with their raw meta), for a complete backup. */
 	importIssues: (typeof importIssue.$inferSelect)[];
 };
@@ -21,6 +23,7 @@ export function exportAll(db: Db): Export {
 		episodes: tx.select().from(episode).orderBy(episode.id).all(),
 		watches: tx.select().from(watch).orderBy(watch.id).all(),
 		watchlist: tx.select().from(watchlist).orderBy(watchlist.id).all(),
+		seenAnswers: tx.select().from(seenAnswer).orderBy(seenAnswer.id).all(),
 		importIssues: tx.select().from(importIssue).orderBy(importIssue.id).all()
 	}));
 }

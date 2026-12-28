@@ -39,7 +39,7 @@ test('export survives a JSON round trip with identical row counts', () => {
 	const back = JSON.parse(JSON.stringify(exportAll(db)));
 	const counts = (o: Record<string, unknown>) =>
 		Object.fromEntries(Object.entries(o).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, (v as unknown[]).length]));
-	expect(counts(back)).toEqual({ titles: 2, seasons: 1, episodes: 2, watches: 4, watchlist: 1, importIssues: 1 });
+	expect(counts(back)).toEqual({ titles: 2, seasons: 1, episodes: 2, watches: 4, watchlist: 1, seenAnswers: 0, importIssues: 1 });
 	expect(back.watches.find((w: { titleId: number | null }) => w.titleId === null)).toMatchObject({ rawTvdbSeriesId: 77 });
 });
 
