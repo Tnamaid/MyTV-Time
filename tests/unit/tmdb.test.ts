@@ -175,3 +175,25 @@ test('isAnime: genre 16 and JP origin', () => {
 	expect(isAnime({ genres: [{ id: 18 }], origin_country: ['JP'] })).toBe(false);
 	expect(isAnime({ genres: [{ id: 16 }] })).toBe(false);
 });
+
+test('discover asks for the best known titles first and brings movies and series to one shape', async () => {
+	const { client, url } = setup(
+		json({ total_pages: 900, results: [{ id: 1, title: 'Film', original_title: 'Movie', release_date: '2001-02-03', poster_path: '/a.jpg', overview: 'o', genre_ids: [28] }] }),
+		json({ total_pages: 2, results: [{ id: 2, name: 'Show', original_name: 'S', first_air_date: '', poster_path: null, genre_ids: [16], origin_country: ['JP'] }] })
+	);
+	const q = { releasedBy: '2026-06-01', language: 'fr-FR', page: 3 };
+	expect(await client.discover('movie', { ...q, genres: [28] })).toEqual({
+		totalPages: 500, // TMDB refuses pages past 500
+		results: [{ id: 1, name: 'Film', originalName: 'Movie', date: '2001-02-03', posterPath: '/a.jpg', overview: 'o', genreIds: [28], originCountry: [] }]
+	});
+	expect(url(0).pathname).toBe('/3/discover/movie');
+	expect(Object.fromEntries(url(0).searchParams)).toMatchObject({
+		with_genres: '28', sort_by: 'vote_count.desc', 'primary_release_date.lte': '2026-06-01', language: 'fr-FR', page: '3', include_adult: 'false'
+	});
+	const tv = await client.discover('series', { ...q, genres: [16, 35], originCountry: 'JP' });
+	expect(tv).toMatchObject({ totalPages: 2, results: [{ name: 'Show', date: null, originCountry: ['JP'] }] });
+	expect(url(1).pathname).toBe('/3/discover/tv');
+	expect(Object.fromEntries(url(1).searchParams)).toMatchObject({
+		with_genres: '16,35', with_origin_country: 'JP', 'first_air_date.lte': '2026-06-01'
+	});
+});

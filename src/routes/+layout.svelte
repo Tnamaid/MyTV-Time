@@ -23,6 +23,7 @@
 			icon: 'M4 4h5v16H4zM10.5 4h5v16h-5zM17 5l3.2-.8 3 15.5-3.2.8z'
 		},
 		{ href: '/watchlist', label: m.nav.watchlist, icon: 'M6 3.5h12v17l-6-4.5-6 4.5z' },
+		{ href: '/seen', label: m.nav.seen, icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.3l2.8 2.8L16 9.6' },
 		{ href: '/search', label: m.nav.search, icon: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20' },
 		{
 			href: '/settings',
@@ -93,7 +94,7 @@
 
 	ul {
 		display: grid;
-		grid-template-columns: repeat(6, 1fr);
+		grid-template-columns: repeat(7, minmax(0, 1fr));
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -108,7 +109,7 @@
 		height: var(--nav-h);
 		color: var(--muted);
 		text-decoration: none;
-		font-size: 0.7rem;
+		font-size: clamp(0.58rem, 2.75vw, 0.7rem);
 		font-weight: 600;
 		white-space: nowrap;
 	}

@@ -34,7 +34,7 @@ const p = (n: number) => (n < 2 ? '' : 's');
 const en = {
 	nav: {
 		main: 'Main', upNext: 'Up next', upcoming: 'Upcoming', library: 'Library', watchlist: 'Watchlist',
-		search: 'Search', settings: 'Settings',
+		seen: 'Seen it?', search: 'Search', settings: 'Settings',
 		openIssues: (n: number) => `(${n} open import issue${s(n)})`
 	},
 	kind: { movie: 'Movie', series: 'Series', anime: 'Anime' },
@@ -70,6 +70,20 @@ const en = {
 		noResults: (q: string) => `No results for “${q}”.`,
 		inLibrary: 'In library ›', watched: 'Watched', following: 'Following', onWatchlist: 'On watchlist',
 		watchlist: 'Watchlist', follow: 'Follow'
+	},
+	seen: {
+		title: 'Seen it?',
+		intro: 'Pick a type and a genre, then say which titles you have seen. The best-known ones come first, and you can stop whenever you like.',
+		medium: 'Type', genre: 'Genre',
+		/** TMDB genre id -> name. */
+		genres: { 28: 'Action', 12: 'Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime', 99: 'Documentary', 18: 'Drama', 10751: 'Family', 14: 'Fantasy', 36: 'History', 27: 'Horror', 10402: 'Music', 9648: 'Mystery', 10749: 'Romance', 878: 'Science fiction', 53: 'Thriller', 10752: 'War', 37: 'Western', 10759: 'Action & adventure', 10762: 'Kids', 10764: 'Reality', 10765: 'Sci-fi & fantasy', 10766: 'Soap', 10768: 'War & politics' } as Record<number, string>,
+		seen: 'Seen', seenAll: 'Seen all', partly: 'Partly', notSeen: 'Not seen',
+		seriesHint: '“Seen all” ticks every aired episode. “Partly” opens the series so you can tick yours.',
+		tally: (seen: number, notSeen: number) => `${seen} seen · ${notSeen} not seen`,
+		undo: 'Undo', stop: 'Stop', loading: 'Loading more titles…', retry: 'Try again',
+		done: 'You have been through every title in this genre.', otherGenre: 'Pick another genre',
+		notSaved: (name: string, e: string) => `“${name}” was not saved: ${e}`,
+		loadFailed: 'The next titles could not be loaded.', noConnection: 'the app could not be reached'
 	},
 	title: {
 		status: {
@@ -187,7 +201,7 @@ export type Messages = typeof en;
 const fr: Messages = {
 	nav: {
 		main: 'Principal', upNext: 'À voir', upcoming: 'À venir', library: 'Titres', watchlist: 'Ma liste',
-		search: 'Chercher', settings: 'Réglages',
+		seen: 'Déjà vu', search: 'Chercher', settings: 'Réglages',
 		openIssues: (n) => `(${n} import${p(n)} à corriger)`
 	},
 	kind: { movie: 'Film', series: 'Série', anime: 'Animé' },
@@ -222,6 +236,19 @@ const fr: Messages = {
 		noResults: (q) => `Aucun résultat pour « ${q} ».`,
 		inLibrary: 'Dans mes titres ›', watched: 'Vu', following: 'Suivie', onWatchlist: 'Dans ma liste',
 		watchlist: 'Ma liste', follow: 'Suivre'
+	},
+	seen: {
+		title: 'Déjà vu ?',
+		intro: "Choisis un type et un genre, puis indique les titres que tu as vus. Les plus connus viennent d'abord, et tu peux t'arrêter quand tu veux.",
+		medium: 'Type', genre: 'Genre',
+		genres: { 28: 'Action', 12: 'Aventure', 16: 'Animation', 35: 'Comédie', 80: 'Crime', 99: 'Documentaire', 18: 'Drame', 10751: 'Famille', 14: 'Fantastique', 36: 'Histoire', 27: 'Horreur', 10402: 'Musique', 9648: 'Mystère', 10749: 'Romance', 878: 'Science-fiction', 53: 'Thriller', 10752: 'Guerre', 37: 'Western', 10759: 'Action et aventure', 10762: 'Enfants', 10764: 'Téléréalité', 10765: 'Science-fiction et fantastique', 10766: 'Feuilleton', 10768: 'Guerre et politique' },
+		seen: 'Vu', seenAll: 'Tout vu', partly: 'En partie', notSeen: 'Pas vu',
+		seriesHint: '«\u00a0Tout vu\u00a0» coche tous les épisodes déjà diffusés. «\u00a0En partie\u00a0» ouvre la fiche pour cocher les tiens.',
+		tally: (seen, notSeen) => `${seen} vu${p(seen)} · ${notSeen} pas vu${p(notSeen)}`,
+		undo: 'Annuler', stop: 'Arrêter', loading: 'Chargement des titres suivants…', retry: 'Réessayer',
+		done: 'Tu as parcouru tous les titres de ce genre.', otherGenre: 'Choisir un autre genre',
+		notSaved: (name, e) => `« ${name} » n'a pas été enregistré : ${e}`,
+		loadFailed: "Les titres suivants n'ont pas pu être chargés.", noConnection: "l'app est injoignable"
 	},
 	title: {
 		status: {

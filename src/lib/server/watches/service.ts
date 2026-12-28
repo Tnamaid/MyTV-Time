@@ -87,6 +87,20 @@ export function markSeason(
 	});
 }
 
+/** Every aired episode outside the specials that is not watched yet. */
+export function markAllAired(db: Db, titleId: number, at: Date = new Date(), todayStr: string = today()): void {
+	db.transaction((tx) => {
+		const eps = tx
+			.select()
+			.from(episode)
+			.where(and(airedIn(titleId, todayStr), sql`${episode.seasonNumber} > 0`))
+			.orderBy(asc(episode.seasonNumber), asc(episode.episodeNumber))
+			.all();
+		const done = watchedIds(tx as unknown as Db, eps.map((e) => e.id));
+		addWatches(tx as unknown as Db, eps.filter((e) => !done.has(e.id)), at);
+	});
+}
+
 export function markUpTo(
 	db: Db, episodeId: number, at: Date = new Date(), todayStr: string = today()
 ): void {

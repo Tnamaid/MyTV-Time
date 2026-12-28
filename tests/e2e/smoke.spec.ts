@@ -313,3 +313,62 @@ test('settings: import one TV Time export from the browser', async ({ page }) =>
 	await page.goto('/library?q=Sandwalkers');
 	await expect(page.getByRole('article').filter({ hasText: 'Dune: Sandwalkers' })).toContainText('2 watches');
 });
+
+test('seen it?: pick a type and a genre, answer, undo, reach the end, not asked again', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('navigation').getByRole('link', { name: 'Seen it?' }).click();
+	await page.getByRole('link', { name: 'Movies' }).click();
+	await page.getByRole('link', { name: 'Thriller' }).click();
+	const card = page.getByRole('article');
+	const answer = (name: string) => card.getByRole('button', { name, exact: true }).click();
+
+	await expect(card).toContainText('Night Ferry');
+	await answer('Seen');
+	await expect(card).toContainText('The Glass Orchard');
+	await expect(page.getByText('1 seen · 0 not seen')).toBeVisible();
+	await answer('Not seen');
+	await expect(card).toContainText('Paper Tigers Club');
+
+	// A wrong tap can be taken back.
+	await answer('Seen');
+	await expect(page.getByText('You have been through every title in this genre.')).toBeVisible();
+	await page.getByRole('button', { name: 'Undo' }).click();
+	await expect(card).toContainText('Paper Tigers Club');
+	await expect(page.getByText('1 seen · 1 not seen')).toBeVisible();
+	await page.getByRole('link', { name: 'Stop' }).click();
+
+	// Coming back picks up where we left off; only the seen movie is in the library.
+	await page.getByRole('link', { name: 'Thriller' }).click();
+	await expect(card).toContainText('Paper Tigers Club');
+	await page.goto('/library?kind=movie');
+	await expect(page.getByRole('article').filter({ hasText: 'Night Ferry' })).toContainText('1 watch');
+	await expect(page.getByRole('heading', { name: 'The Glass Orchard' })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Paper Tigers Club' })).toHaveCount(0);
+});
+
+test('seen it?: "partly" opens the series, "seen all" ticks every aired episode', async ({ page }) => {
+	const url = '/seen?medium=anime&genre=10765';
+	await page.goto(url);
+	await page.getByRole('button', { name: 'Partly' }).click();
+	await expect(page.getByRole('heading', { name: 'Lantern Academy', level: 1 })).toBeVisible();
+	await page.goto(url);
+	await page.getByRole('button', { name: 'Seen all' }).click();
+	await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled();
+	await page.goto('/library?kind=anime');
+	await expect(page.getByRole('article').filter({ hasText: 'Lantern Academy' })).toContainText('2 watches');
+	// Nothing left to ask in this genre, and bad values just show the choices.
+	await page.goto(url);
+	await expect(page.getByText('You have been through every title in this genre.')).toBeVisible();
+	expect((await page.goto('/seen?medium=bogus&genre=1'))!.status()).toBe(200);
+	expect((await page.request.get('/seen/next?medium=movie&genre=53&page=0')).status()).toBe(400);
+});
+
+test('seen it?: a failed save brings the title back', async ({ page }) => {
+	await page.goto('/seen?medium=movie&genre=53');
+	const card = page.getByRole('article');
+	const name = await card.getByRole('heading').innerText();
+	await page.route(/\/seen\?.*answer$/, (r) => r.abort());
+	await card.getByRole('button', { name: 'Not seen' }).click();
+	await expect(page.getByRole('alert')).toContainText(`“${name}” was not saved`);
+	await expect(card).toContainText(name);
+});

@@ -63,6 +63,38 @@ export interface TvSearchResult {
 	poster_path: string | null;
 }
 
+/** One /discover result, movies and series brought to the same shape. */
+export interface DiscoverResult {
+	id: number;
+	name: string;
+	originalName: string;
+	date: string | null;
+	posterPath: string | null;
+	overview: string;
+	genreIds: number[];
+	/** Series only; TMDB does not give it for movies. */
+	originCountry: string[];
+}
+
+export interface DiscoverQuery {
+	/** A title must have all of them. */
+	genres: number[];
+	originCountry?: string;
+	/** Only titles released up to this date (YYYY-MM-DD). */
+	releasedBy: string;
+	/** TMDB language tag for names and summaries, e.g. fr-FR. */
+	language: string;
+	page: number;
+}
+
+export interface DiscoverPage {
+	results: DiscoverResult[];
+	totalPages: number;
+}
+
+/** TMDB refuses /discover pages past this one, whatever total_pages says. */
+const MAX_DISCOVER_PAGE = 500;
+
 export class TmdbError extends Error {
 	constructor(
 		public status: number,
@@ -158,10 +190,52 @@ export class TmdbClient {
 	getMovie(id: number): Promise<MovieDetails> {
 		return this.get(`/3/movie/${id}`);
 	}
+
+	/** Titles of the given genres, best known (most votes) first. */
+	async discover(kind: 'movie' | 'series', q: DiscoverQuery): Promise<DiscoverPage> {
+		type Raw = {
+			id: number;
+			title?: string;
+			name?: string;
+			original_title?: string;
+			original_name?: string;
+			release_date?: string;
+			first_air_date?: string;
+			poster_path: string | null;
+			overview?: string;
+			genre_ids?: number[];
+			origin_country?: string[];
+		};
+		const r = await this.get<{ results: Raw[]; total_pages: number }>(
+			kind === 'movie' ? '/3/discover/movie' : '/3/discover/tv',
+			{
+				with_genres: q.genres.join(','),
+				with_origin_country: q.originCountry,
+				[kind === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte']: q.releasedBy,
+				sort_by: 'vote_count.desc',
+				include_adult: 'false',
+				language: q.language,
+				page: q.page
+			}
+		);
+		return {
+			results: r.results.map((t) => ({
+				id: t.id,
+				name: t.title ?? t.name ?? '',
+				originalName: t.original_title ?? t.original_name ?? '',
+				date: t.release_date || t.first_air_date || null,
+				posterPath: t.poster_path,
+				overview: t.overview ?? '',
+				genreIds: t.genre_ids ?? [],
+				originCountry: t.origin_country ?? []
+			})),
+			totalPages: Math.min(r.total_pages, MAX_DISCOVER_PAGE)
+		};
+	}
 }
 
 /** Every TMDB call the app makes; implemented by TmdbClient and the e2e fake. */
 export type TmdbApi = Pick<
 	TmdbClient,
-	'getShow' | 'getSeason' | 'getMovie' | 'searchMovie' | 'searchTv' | 'findByTvdb' | 'getEpisodeExternalIds'
+	'getShow' | 'getSeason' | 'getMovie' | 'searchMovie' | 'searchTv' | 'findByTvdb' | 'getEpisodeExternalIds' | 'discover'
 >;

@@ -33,11 +33,13 @@ et mes données tiennent dans un seul fichier que je peux copier quand je veux.
 | **À venir** | Voir les épisodes qui sortent dans les 30 prochains jours |
 | **Titres** | Retrouver tout ce que tu as ajouté, filtré par type ou par note |
 | **Ma liste** | Garder tes envies pour plus tard. Un titre en sort dès que tu commences à le regarder |
+| **Déjà vu** | Retrouver ton historique sans export : choisis films, séries ou animés, puis un genre, et dis pour chaque titre si tu l'as vu |
 | **Chercher** | Trouver une série ou un film et l'ajouter |
 | **Réglages** | Passer du français à l'anglais, importer ton historique TV Time, télécharger tes données |
 
 Tu as gardé ton export TV Time ? Tu peux
 [importer ton historique](docs/install/INSTALLATION-FR.md#5-importer-ton-historique-tv-time) depuis les Réglages.
+Tu ne l'as pas ? L'onglet **Déjà vu** te propose des titres genre par genre pour reconstruire ta liste.
 
 ## Comment ça marche ?
 

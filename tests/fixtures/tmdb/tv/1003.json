@@ -1,0 +1,13 @@
+{
+	"id": 1003,
+	"name": "Lantern Academy",
+	"original_name": "ランタン学園",
+	"first_air_date": "2019-04-06",
+	"poster_path": null,
+	"overview": "Invented fixture anime: students who bottle light.",
+	"status": "Ended",
+	"genres": [{ "id": 16, "name": "Animation" }, { "id": 10765, "name": "Sci-Fi & Fantasy" }],
+	"origin_country": ["JP"],
+	"seasons": [{ "season_number": 1, "name": "Season 1", "air_date": "2019-04-06" }],
+	"external_ids": { "tvdb_id": 900003, "imdb_id": null }
+}
