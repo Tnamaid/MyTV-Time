@@ -241,7 +241,7 @@ const fr: Messages = {
 		title: 'Déjà vu ?',
 		intro: "Choisis un type et un genre, puis indique les titres que tu as vus. Les plus connus viennent d'abord, et tu peux t'arrêter quand tu veux.",
 		medium: 'Type', genre: 'Genre',
-		genres: { 28: 'Action', 12: 'Aventure', 16: 'Animation', 35: 'Comédie', 80: 'Policier', 99: 'Documentaire', 18: 'Drame', 10751: 'Famille', 14: 'Fantastique', 36: 'Histoire', 27: 'Horreur', 10402: 'Musique', 9648: 'Mystère', 10749: 'Romance', 878: 'Science-fiction', 53: 'Thriller', 10752: 'Guerre', 37: 'Western', 10759: 'Action et aventure', 10762: 'Enfants', 10764: 'Téléréalité', 10765: 'Science-fiction et fantastique', 10766: 'Feuilleton', 10768: 'Guerre et politique' },
+		genres: { 28: 'Action', 12: 'Aventure', 16: 'Animation', 35: 'Comédie', 80: 'Crime', 99: 'Documentaire', 18: 'Drame', 10751: 'Famille', 14: 'Fantastique', 36: 'Histoire', 27: 'Horreur', 10402: 'Musique', 9648: 'Mystère', 10749: 'Romance', 878: 'Science-fiction', 53: 'Thriller', 10752: 'Guerre', 37: 'Western', 10759: 'Action et aventure', 10762: 'Enfants', 10764: 'Téléréalité', 10765: 'Science-fiction et fantastique', 10766: 'Feuilleton', 10768: 'Guerre et politique' },
 		seen: 'Vu', seenAll: 'Tout vu', partly: 'En partie', notSeen: 'Pas vu',
 		seriesHint: '«\u00a0Tout vu\u00a0» coche tous les épisodes déjà diffusés. «\u00a0En partie\u00a0» ouvre la fiche pour cocher les tiens.',
 		tally: (seen, notSeen) => `${seen} vu${p(seen)} · ${notSeen} pas vu${p(notSeen)}`,
